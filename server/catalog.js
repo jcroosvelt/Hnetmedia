@@ -52,7 +52,7 @@ function socialMap(obj) {
 }
 const authors = {
   async list() {
-    return getDb().query(`SELECT a.id, a.name, a.role, a.bio, a.photo_url AS photo, a.social,
+    return getDb().query(`SELECT a.id, a.name, a.role, a.bio, a.role_en AS "roleEn", a.bio_en AS "bioEn", a.photo_url AS photo, a.social,
         (SELECT count(*)::int FROM articles x WHERE x.author_id = a.id) AS articles
       FROM authors a ORDER BY a.name`);
   },
@@ -62,16 +62,16 @@ const authors = {
     const db = getDb();
     let id = base;
     for (let i = 2; i < 100 && (await db.query("SELECT 1 FROM authors WHERE id = $1", [id])).length; i++) id = `${base}-${i}`.slice(0, 60);
-    await db.query(`INSERT INTO authors (id, name, role, bio, photo_url, social) VALUES ($1, $2, $3, $4, $5, $6::jsonb)`,
-      [id, name, text(b.role, 120, "Fonction"), text(b.bio, 1500, "Présentation"), await imageRef(b.photo, "Photo"), JSON.stringify(socialMap(b.social))]);
+    await db.query(`INSERT INTO authors (id, name, role, bio, photo_url, social, role_en, bio_en) VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8)`,
+      [id, name, text(b.role, 120, "Fonction"), text(b.bio, 1500, "Présentation"), await imageRef(b.photo, "Photo"), JSON.stringify(socialMap(b.social)), text(b.roleEn, 120, "Fonction (anglais)"), text(b.bioEn, 1500, "Présentation (anglais)")]);
     await audit(s.user.id, "equipe.creation", "author", id, { name });
     await changed(`fiche équipe ${id}`);
     return { id };
   },
   async update(s, id, b) {
     if (!/^[a-z0-9-]{1,60}$/.test(id)) throw new HttpError(404, "Fiche introuvable.");
-    const r = await getDb().query(`UPDATE authors SET name = $2, role = $3, bio = $4, photo_url = $5, social = $6::jsonb WHERE id = $1 RETURNING id`,
-      [id, text(b.name, 100, "Nom", { required: true }), text(b.role, 120, "Fonction"), text(b.bio, 1500, "Présentation"), await imageRef(b.photo, "Photo"), JSON.stringify(socialMap(b.social))]);
+    const r = await getDb().query(`UPDATE authors SET name = $2, role = $3, bio = $4, photo_url = $5, social = $6::jsonb, role_en = $7, bio_en = $8 WHERE id = $1 RETURNING id`,
+      [id, text(b.name, 100, "Nom", { required: true }), text(b.role, 120, "Fonction"), text(b.bio, 1500, "Présentation"), await imageRef(b.photo, "Photo"), JSON.stringify(socialMap(b.social)), text(b.roleEn, 120, "Fonction (anglais)"), text(b.bioEn, 1500, "Présentation (anglais)")]);
     if (!r.length) throw new HttpError(404, "Fiche introuvable.");
     await audit(s.user.id, "equipe.modification", "author", id);
     await changed(`fiche équipe ${id}`);
@@ -96,22 +96,22 @@ function partnerFields(b) {
   const pos = b.position === undefined || b.position === "" ? 0 : parseInt(b.position, 10);
   if (!Number.isInteger(pos) || pos < 0 || pos > 999) throw new HttpError(400, "L'ordre d'affichage doit être un nombre entre 0 et 999.");
   return [text(b.name, 120, "Nom", { required: true }), httpsUrl(b.url, "Site web"), text(b.description, 500, "Description"),
-    v.oneOf({ k: b.kind || "partenaire" }, "k", KINDS, { label: "Type" }), bool(b.active, true), pos];
+    v.oneOf({ k: b.kind || "partenaire" }, "k", KINDS, { label: "Type" }), bool(b.active, true), pos, text(b.descriptionEn, 500, "Description (anglais)")];
 }
 const partners = {
   async list() {
-    return getDb().query(`SELECT id, name, url, description, kind, active, position FROM partners ORDER BY position, name`);
+    return getDb().query(`SELECT id, name, url, description, description_en AS "descriptionEn", kind, active, position FROM partners ORDER BY position, name`);
   },
   async create(s, b) {
     const f = partnerFields(b);
-    const r = await getDb().query(`INSERT INTO partners (name, url, description, kind, active, position) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`, f);
+    const r = await getDb().query(`INSERT INTO partners (name, url, description, kind, active, position, description_en) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`, f);
     await audit(s.user.id, "partenaire.creation", "partner", r[0].id, { name: f[0] });
     await changed(`partenaire ${f[0]}`);
     return { id: r[0].id };
   },
   async update(s, id, b) {
     if (!UUID_RE.test(id)) throw new HttpError(404, "Partenaire introuvable.");
-    const r = await getDb().query(`UPDATE partners SET name = $2, url = $3, description = $4, kind = $5, active = $6, position = $7 WHERE id = $1 RETURNING id`, [id, ...partnerFields(b)]);
+    const r = await getDb().query(`UPDATE partners SET name = $2, url = $3, description = $4, kind = $5, active = $6, position = $7, description_en = $8 WHERE id = $1 RETURNING id`, [id, ...partnerFields(b)]);
     if (!r.length) throw new HttpError(404, "Partenaire introuvable.");
     await audit(s.user.id, "partenaire.modification", "partner", id);
     await changed(`partenaire ${id}`);
@@ -137,13 +137,15 @@ function jobFields(b) {
   return {
     status, applyEmail, applyUrl,
     title: text(b.title, 150, "Intitulé", { required: true }), contract: text(b.contract, 60, "Contrat"), location: text(b.location, 100, "Lieu"),
-    description: text(b.description, 4000, "Description", { required: true }), closesAt: v.dateTime({ d: b.closesAt }, "d", { label: "Date limite" }),
+    description: text(b.description, 4000, "Description", { required: true }),
+    titleEn: text(b.titleEn, 150, "Intitulé (anglais)"), contractEn: text(b.contractEn, 60, "Contrat (anglais)"), locationEn: text(b.locationEn, 100, "Lieu (anglais)"),
+    descriptionEn: text(b.descriptionEn, 4000, "Description (anglais)"), closesAt: v.dateTime({ d: b.closesAt }, "d", { label: "Date limite" }),
   };
 }
 const jobs = {
   async list() {
     return getDb().query(`SELECT id, slug, title, contract, location, description, apply_url AS "applyUrl", apply_email AS "applyEmail", status::text AS status,
-      published_at AS "publishedAt", closes_at AS "closesAt" FROM jobs ORDER BY (status = 'ouvert') DESC, created_at DESC`);
+      published_at AS "publishedAt", closes_at AS "closesAt", title_en AS "titleEn", contract_en AS "contractEn", location_en AS "locationEn", description_en AS "descriptionEn" FROM jobs ORDER BY (status = 'ouvert') DESC, created_at DESC`);
   },
   async create(s, b) {
     const f = jobFields(b);
@@ -151,9 +153,9 @@ const jobs = {
     const base = slugify(f.title) || "offre";
     let slug = base;
     for (let i = 2; i < 100 && (await db.query("SELECT 1 FROM jobs WHERE slug = $1", [slug])).length; i++) slug = `${base}-${i}`.slice(0, 60);
-    const r = await db.query(`INSERT INTO jobs (slug, title, contract, location, description, apply_url, apply_email, status, published_at, closes_at)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8::text::job_status, CASE WHEN $8::text = 'ouvert' THEN now() END, $9) RETURNING id`,
-      [slug, f.title, f.contract, f.location, f.description, f.applyUrl, f.applyEmail, f.status, f.closesAt]);
+    const r = await db.query(`INSERT INTO jobs (slug, title, contract, location, description, apply_url, apply_email, status, published_at, closes_at, title_en, contract_en, location_en, description_en)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8::text::job_status, CASE WHEN $8::text = 'ouvert' THEN now() END, $9, $10, $11, $12, $13) RETURNING id`,
+      [slug, f.title, f.contract, f.location, f.description, f.applyUrl, f.applyEmail, f.status, f.closesAt, f.titleEn, f.contractEn, f.locationEn, f.descriptionEn]);
     await audit(s.user.id, "offre.creation", "job", r[0].id, { title: f.title, status: f.status });
     await changed(`offre ${slug}`);
     return { id: r[0].id };
@@ -162,8 +164,9 @@ const jobs = {
     if (!UUID_RE.test(id)) throw new HttpError(404, "Offre introuvable.");
     const f = jobFields(b);
     const r = await getDb().query(`UPDATE jobs SET title = $2, contract = $3, location = $4, description = $5, apply_url = $6, apply_email = $7,
-        status = $8::text::job_status, published_at = CASE WHEN $8::text = 'ouvert' AND published_at IS NULL THEN now() ELSE published_at END, closes_at = $9
-      WHERE id = $1 RETURNING id`, [id, f.title, f.contract, f.location, f.description, f.applyUrl, f.applyEmail, f.status, f.closesAt]);
+        status = $8::text::job_status, published_at = CASE WHEN $8::text = 'ouvert' AND published_at IS NULL THEN now() ELSE published_at END, closes_at = $9,
+        title_en = $10, contract_en = $11, location_en = $12, description_en = $13
+      WHERE id = $1 RETURNING id`, [id, f.title, f.contract, f.location, f.description, f.applyUrl, f.applyEmail, f.status, f.closesAt, f.titleEn, f.contractEn, f.locationEn, f.descriptionEn]);
     if (!r.length) throw new HttpError(404, "Offre introuvable.");
     await audit(s.user.id, "offre.modification", "job", id, { status: f.status });
     await changed(`offre ${id}`);

@@ -66,6 +66,23 @@
       ]
     },
     {
+      "source": "/.well-known/assetlinks.json",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/json; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600"
+        },
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        }
+      ]
+    },
+    {
       "source": "/((?!admin(?:/|$)).*)",
       "headers": [
         {
@@ -75,7 +92,12 @@
         {
           "key": "X-Frame-Options",
           "value": "SAMEORIGIN"
-        },
+        }
+      ]
+    },
+    {
+      "source": "/((?!admin(?:/|$)|media/|og-default).*)",
+      "headers": [
         {
           "key": "Cross-Origin-Resource-Policy",
           "value": "same-site"
@@ -121,6 +143,48 @@
     {
       "path": "/api/scheduled",
       "schedule": "0 5 * * *"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/en/politique",
+      "destination": "/en/politics",
+      "permanent": true
+    },
+    {
+      "source": "/en/politique/:path*",
+      "destination": "/en/politics/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/en/monde",
+      "destination": "/en/world",
+      "permanent": true
+    },
+    {
+      "source": "/en/monde/:path*",
+      "destination": "/en/world/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/en/economie",
+      "destination": "/en/economy",
+      "permanent": true
+    },
+    {
+      "source": "/en/economie/:path*",
+      "destination": "/en/economy/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/en/sante",
+      "destination": "/en/health",
+      "permanent": true
+    },
+    {
+      "source": "/en/sante/:path*",
+      "destination": "/en/health/:path*",
+      "permanent": true
     }
   ]
 }

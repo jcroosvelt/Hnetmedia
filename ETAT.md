@@ -1,6 +1,6 @@
 # HNet Media — où en est-on ?
 
-> **Dernière mise à jour : 12 novembre 2026** · Dernier changement : images du texte réglables (taille, position, déplacement) ; ajout d'images de tout format jusqu'à 20 Mo.
+> **Dernière mise à jour : 23 décembre 2026** · Dernier changement : pages Recherche, Équipe et Carrières restylées ; audit de sécurité fusionné en production (CSP, journal de sécurité, assainissement renforcé). Avant : SEO et aperçus de liens (WhatsApp, Facebook, X, Telegram, LinkedIn) centralisés ; liens Android vérifiés (assetlinks.json).
 > Ce fichier est mis à jour **après chaque modification** (règle du propriétaire, 11 nov. 2026).
 > Site en ligne : https://hnetmedia.vercel.app · Espace rédaction : `/admin` · Version anglaise : `/en`
 
@@ -52,10 +52,7 @@
 
 ## 4. À faire par moi (Claude), quand le propriétaire le demande
 
-- [ ] Brancher la **newsletter** (après achat du domaine)
-- [ ] Refaire les pages **article, recherche, équipe, carrières** avec un travail de style dédié (elles ont déjà la nouvelle base)
-- [ ] Adresses anglaises des rubriques (`/en/politics` au lieu de `/en/politique`)
-- [ ] Traduction anglaise des fiches d'équipe, partenaires et offres (données saisies en français aujourd'hui)
+- [ ] **Newsletter** : le code est prêt (inscription, confirmation, désinscription) ; il s'active tout seul au prochain déploiement quand un domaine est vérifié chez Resend. Reste à prévoir l'envoi des numéros.
 
 ## 5. Décisions du propriétaire (à ne pas remettre en cause)
 
@@ -67,14 +64,27 @@
 
 ## 6. Qualité
 
-- Tests automatiques : **23 tests API** (dont push) ; vérifications navigateur (`e2e`, `roles`, `catalog`, `search`, `contact`, `pagination`) toutes passées et **324 vérifications navigateur** (ordinateur + mobile), tous passés au dernier changement
+- Tests automatiques : **23 tests API** (dont push) ; vérifications navigateur (`e2e`, `roles`, `catalog`, `search`, `contact`, `pagination`) toutes passées (+ `seo` : 23 vérifications du HTML généré) et **347 vérifications navigateur** (ordinateur + mobile), tous passés au dernier changement
 - La construction du site échoue si une phrase de l'interface n'a pas de traduction anglaise
 - Base de production : migrations **0001 à 0010** appliquées ; branches de secours Neon conservées avant les migrations 0006 et 0007
 
 ## 7. Journal des modifications (le plus récent en haut)
 
+- **23 déc. 2026 — Newsletter préparée** : pages de confirmation et de désinscription (FR/EN) ; formulaire masqué tant qu'aucun domaine d'envoi n'est vérifié.
+
+- **23 déc. 2026 — Champs anglais** pour les fiches d'équipe, les partenaires et les offres d'emploi (facultatifs dans `/admin` ; vide = texte français). Migration 0011 (ajout de colonnes), appliquée après une branche de secours Neon.
+
+- **23 déc. 2026 — Adresses anglaises des rubriques** : `/en/politics`, `/en/world`, `/en/economy`, `/en/health` (les anciennes adresses redirigent).
+
+- **23 déc. 2026 — Style des pages Recherche, Équipe, Carrières.** Feuille `assets/pages.css` (couleurs et polices du site) : champ de recherche mis en avant, vignettes des résultats avec la photo de l'article, cartes d'équipe avec photo ou initiale, offres avec étiquettes et bouton « Postuler ». Vérifié sur mobile et ordinateur, sans erreur CSP.
+
+- **23 déc. 2026 — Sécurité en production.** Fusion de `security-hardening` dans `main` (CSP et anti-clickjacking sur le site public, `security.txt`, journal de sécurité, assainissement HTML renforcé, `/api/health` réduit, détecteur de secrets). Tests : 29 API, 404 vérifications navigateur.
+
+- **26 nov. 2026 — SEO et aperçus de liens.** `seoMeta()` (build.js) centralise robots, canonical, hreflang, Open Graph (type `article` + `article:*`, image : adresse https absolue, type, largeur/hauteur, texte alternatif) et carte X, dans le HTML initial. Rubriques/auteurs/tags vides et recherche : `noindex` et hors plan du site ; plan du site avec images ; `robots.txt` (admin et API bloqués, `/media/` et `/assets/` autorisés) ; RSS enrichi ; partage = adresse canonique + bouton « Partager » natif + Telegram ; envoi d'image : JPEG pour les photos opaques (compatible WhatsApp/LinkedIn), WebP seulement si transparence ; `/.well-known/assetlinks.json` (paquet `com.hnetmedia.hnet_admin`, empreinte SHA-256 de `signing/debug.keystore`). Test : `test/browser/seo.js`. **Limites** : les images déjà téléversées restent en WebP ; pas d'image d'aperçu générée par article (l'image principale obligatoire sert d'aperçu) ; aperçus non testés sur les vrais réseaux. App : branche `seo-links` du dépôt de l'app (non compilée, GitHub Actions bloqué).
+
 | Date | Modification |
 |---|---|
+| 25 nov. | **Audit de sécurité** (demande du propriétaire) : correctifs sur la branche `security-hardening` (non fusionnée, déploiement en attente d'accord) — CSP publique, injection CSS, assainissement renforcé, journal de sécurité, `/api/health` réduit, détecteur de secrets, Dependabot ; voir § 8 |
 | 13 nov. | **Images du texte réglables** (onglet « Image » du ruban, qui s'ouvre quand on touche une image) : taille Petite (⅓) / Moyenne (½) / Grande (¾) / Pleine largeur ; position À gauche / Centrée / À droite (le texte entoure l'image sur ordinateur) ; Monter / Descendre d'un bloc (glisser-déposer possible à la souris) ; Modifier ; Supprimer. Classes `fig-s/m/l`, `fig-left/right` acceptées par le serveur, toute autre classe retirée. Sur téléphone les images sont un peu plus larges et ne flottent pas. **Ajout d'images de tout format jusqu'à 20 Mo** : JPEG, PNG, WebP, GIF, BMP, AVIF (et HEIC si l'appareil sait le lire) ; l'appareil réduit à 1 600 px et ré-encode en WebP/JPEG léger (< 1,9 Mo) ; plusieurs méthodes de lecture, dont une pour les WebView Android anciens qui échouaient (« impossible de lire cette image ») ; SVG refusé (sécurité) ; messages d'erreur précis |
 | 13 nov. | **Image principale obligatoire** (demande du propriétaire) : impossible de soumettre à l'approbation, de publier ou de programmer un article sans elle (l'éditeur le dit et ouvre le volet ; le serveur refuse aussi ; un article programmé sans image n'est pas publié automatiquement). **Plus de logo en haut de la page article** : l'en-tête est l'image de l'article (sans image, pas d'en-tête : les anciens articles restent publiés tels quels). **Aperçu des liens** (`og:image`, `twitter:image`) = image principale de l'article, avant l'image SEO manuelle |
 | 12 nov. | Admin : réception d'un contenu partagé (`window.onAppShare`) → brouillon (texte, lien, photo) ; nouveau test navigateur `test/browser/share.js` (13 vérifications) |
@@ -98,3 +108,10 @@
 | 7 nov. | Publication programmée, pagination des rubriques, `SITE_URL` |
 | 6 nov. | Téléversement d'images, éditeur façon Word, contact réel, Resend, le site se construit depuis Neon |
 | 5 nov. | Base Neon, espace `/admin`, sécurité, fonctions serveur |
+
+## 8. Sécurité (audit du 25 nov. 2026 — `security-hardening` fusionnée le 23 déc. ; `security-sanitize-upgrade` à valider)
+
+- **Fait sur `security-hardening`** : CSP + anti-clickjacking sur le site public (l'admin garde la sienne) ; plus aucun gestionnaire `onclick` ; adresse d'image encodée dans le CSS (injection CSS fermée) ; assainissement du HTML renforcé (pré-filtre, `nonTextTags` étendu, double passage) ; journal de sécurité (`server/seclog.js`, lignes `[sécu]` dans Vercel › Logs, sans secret ni IP en clair) ; `/api/health` public réduit à `ok` + `database` (le détail exige `Authorization: Bearer <CRON_SECRET>`) ; limite sur le changement de mot de passe ; IP lue dans `x-vercel-forwarded-for` ; `security.txt` ; détecteur de secrets (`npm run security:scan`, hook `.githooks/pre-commit`, workflow `.github/workflows/security.yml`) ; Dependabot ; `@neondatabase/serverless` 1.2.1. 29 tests API + toutes les suites navigateur passent ; la CSP a été vérifiée en vrai navigateur sur 9 pages.
+- **`security-sanitize-upgrade`** : `sanitize-html` 2.18.2 (corrige 5 avis ; 2.13.1 en a). Testé en local ; **à vérifier sur l'aperçu Vercel avant fusion** (le module ESM `htmlparser2` 12 avait planté `/admin` sur Vercel) : `GET /api/admin/auth/session` doit répondre 401 JSON, pas 500.
+- **À faire par le propriétaire** : voir le rapport de sécurité (rôle Neon à privilèges minimaux, restriction de la clé Firebase, 2FA des comptes, clé de signature de production, facturation GitHub Actions).
+

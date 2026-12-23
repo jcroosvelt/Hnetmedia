@@ -53,7 +53,6 @@
 ## 4. À faire par moi (Claude), quand le propriétaire le demande
 
 - [ ] Brancher la **newsletter** (après achat du domaine)
-- [ ] Traduction anglaise des fiches d'équipe, partenaires et offres (données saisies en français aujourd'hui)
 
 ## 5. Décisions du propriétaire (à ne pas remettre en cause)
 
@@ -70,6 +69,8 @@
 - Base de production : migrations **0001 à 0010** appliquées ; branches de secours Neon conservées avant les migrations 0006 et 0007
 
 ## 7. Journal des modifications (le plus récent en haut)
+
+- **23 déc. 2026 — Champs anglais** pour les fiches d'équipe, les partenaires et les offres d'emploi (facultatifs dans `/admin` ; vide = texte français). Migration 0011 (ajout de colonnes), appliquée après une branche de secours Neon.
 
 - **23 déc. 2026 — Adresses anglaises des rubriques** : `/en/politics`, `/en/world`, `/en/economy`, `/en/health` (les anciennes adresses redirigent).
 

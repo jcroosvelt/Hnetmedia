@@ -124,6 +124,9 @@ let settings, categories, authors, allArticles, catBySlug, authorById, published
 let headerHtml, footerHtml, orgLd, websiteLd;
 const NOW = new Date();
 
+// Champ éditorial d'une fiche : version anglaise si elle est saisie, sinon le texte français.
+const tr = (o, key) => (LANG === "en" && o[key + "En"]) || o[key] || "";
+
 // Appelée une fois : contenu commun aux deux langues.
 function init(content) {
   settings = content.settings;
@@ -756,8 +759,8 @@ function buildAuthorPages() {
         ${photo}
         <div>
           <div class="author-name" style="font-size:20px">${escAttr(author.name)}</div>
-          <div class="author-role">${escAttr(author.role || "")}</div>
-          <p class="author-bio">${escAttr(author.bio || "")}</p>
+          <div class="author-role">${escAttr(tr(author, "role"))}</div>
+          <p class="author-bio">${escAttr(tr(author, "bio"))}</p>
           ${social ? `<div class="ft-social" style="margin-top:10px">${social}</div>` : ""}
         </div>
       </div>
@@ -765,8 +768,8 @@ function buildAuthorPages() {
       ${grid}
     </div></main>`,
       title: (page) => `${author.name}${page > 1 ? ` — ${T("page {n}", { n: page })}` : ""} — ${settings.siteName}`,
-      description: () => author.bio || T("Articles de {name} sur {site}.", { name: author.name, site: settings.siteName }),
-      structuredData: () => [{ "@context": "https://schema.org", "@type": "Person", name: author.name, description: author.bio, jobTitle: author.role }],
+      description: () => tr(author, "bio") || T("Articles de {name} sur {site}.", { name: author.name, site: settings.siteName }),
+      structuredData: () => [{ "@context": "https://schema.org", "@type": "Person", name: author.name, description: tr(author, "bio") || undefined, jobTitle: tr(author, "role") || undefined }],
     });
   });
 }
@@ -820,7 +823,7 @@ function injectDynamicBlocks(html, filename) {
       ? `<div class="static-grid team-grid">${authors.map((a) => `
           <a class="static-card team-card" href="/auteur/${a.id}.html">
             ${a.photo ? `<img class="team-photo" src="${escAttr(a.photo)}" alt="" width="84" height="84" loading="lazy">` : `<span class="team-photo team-initial" aria-hidden="true">${escAttr(a.name.charAt(0))}</span>`}
-            <strong>${escAttr(a.name)}</strong>${a.role ? `<span class="team-role">${escAttr(a.role)}</span>` : ""}${a.bio ? `<span class="team-bio">${escAttr(a.bio)}</span>` : ""}
+            <strong>${escAttr(a.name)}</strong>${tr(a, "role") ? `<span class="team-role">${escAttr(tr(a, "role"))}</span>` : ""}${tr(a, "bio") ? `<span class="team-bio">${escAttr(tr(a, "bio"))}</span>` : ""}
           </a>`).join("")}</div>`
       : emptyState("👥", T("Fiches de l'équipe à venir"), T("Les profils des journalistes s'afficheront ici dès qu'ils seront ajoutés."));
     html = html.replace('<div id="teamList"><!--TEAM--></div>', () => `<div id="teamList">${teamHtml}</div>`);
@@ -849,7 +852,7 @@ function injectDynamicBlocks(html, filename) {
   }
   if (filename === "partenaires.html" && settings.partners && settings.partners.length) {
     const partnersHtml = `<div class="static-grid">${settings.partners.map((p) => {
-      const inner = `<strong>${escAttr(p.name)}</strong><span>${escAttr(p.description || "")}</span>`;
+      const inner = `<strong>${escAttr(p.name)}</strong><span>${escAttr(tr(p, "description"))}</span>`;
       return /^https?:\/\//.test(p.link || "")
         ? `<a class="static-card" href="${escAttr(p.link)}" target="_blank" rel="noopener">${inner}</a>`
         : `<div class="static-card">${inner}</div>`;
@@ -859,12 +862,12 @@ function injectDynamicBlocks(html, filename) {
   if (filename === "carrieres.html" && settings.jobs && settings.jobs.length) {
     const apply = T("Postuler");
     const jobsHtml = `<div class="static-grid job-grid">${settings.jobs.map((j) => {
-      const chips = [j.contractType, j.location].filter(Boolean).map((x) => `<span class="job-chip">${escAttr(x)}</span>`).join("");
-      const desc = escAttr(j.description || "").replace(/\n/g, "<br>");
+      const chips = [tr(j, "contractType"), tr(j, "location")].filter(Boolean).map((x) => `<span class="job-chip">${escAttr(x)}</span>`).join("");
+      const desc = escAttr(tr(j, "description")).replace(/\n/g, "<br>");
       const how = /^https:\/\//.test(j.applyUrl || "")
         ? `<a class="page-btn" href="${escAttr(j.applyUrl)}" target="_blank" rel="noopener">${apply}</a>`
         : (j.applyEmail ? `<a class="page-btn" href="mailto:${escAttr(j.applyEmail)}">${apply}</a><span class="job-mail">${escAttr(j.applyEmail)}</span>` : "");
-      return `<div class="static-card job-card">${chips ? `<div class="job-chips">${chips}</div>` : ""}<strong>${escAttr(j.title)}</strong><span class="job-desc">${desc}</span>${how ? `<div class="job-apply">${how}</div>` : ""}</div>`;
+      return `<div class="static-card job-card">${chips ? `<div class="job-chips">${chips}</div>` : ""}<strong>${escAttr(tr(j, "title"))}</strong><span class="job-desc">${desc}</span>${how ? `<div class="job-apply">${how}</div>` : ""}</div>`;
     }).join("")}</div>`;
     html = html.replace(/<div id="jobsList">[\s\S]*?<\/div>\s*<\/div>/, () => `<div id="jobsList">${jobsHtml}</div></div>`);
   }

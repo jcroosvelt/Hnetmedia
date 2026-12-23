@@ -681,6 +681,11 @@ test("équipe, partenaires, offres, réglages : droits, validation, rendu public
   assert.equal(r.status, 201, r.text);
   const aid = r.json.id;
   assert.match(aid, /^marie-eclair/);
+  assert.equal((await as(chef, "PUT", `/api/admin/team/${aid}`, { name: "Marie Éclair", role: "Reporter", roleEn: "Field reporter", bioEn: "Real bio." })).status, 200);
+  assert.deepEqual((await db().query("SELECT role_en, bio_en FROM authors WHERE id = $1", [aid]))[0], { role_en: "Field reporter", bio_en: "Real bio." });
+  r = await as(chef, "PUT", `/api/admin/jobs/${jid}`, { title: "Reporter terrain", titleEn: "Field reporter", description: "Couvrir l'actualité.\nSecond $1 paragraphe.", descriptionEn: "Cover the news.", contract: "CDD", location: "Pétion-Ville", status: "ouvert", applyEmail: "recrutement@exemple.test" });
+  assert.equal(r.status, 200, r.text);
+  assert.equal((await db().query("SELECT title_en FROM jobs WHERE id = $1", [jid]))[0].title_en, "Field reporter");
   const art = (await as(admin, "POST", "/api/admin/articles", { title: "Signé", category: "culture" })).json.article;
   await db().query("UPDATE articles SET author_id = $1 WHERE id = $2", [aid, art.id]);
   assert.equal((await as(chef, "DELETE", `/api/admin/team/${aid}`)).status, 409, "signataire d'un article : suppression refusée");

@@ -21,10 +21,11 @@ async function loadContent() {
   const [cats, rows, authors, tags, partners, jobs, arts, artTags, sources, corrections, pageRows, trRows] = await Promise.all([
     db.query(`SELECT slug, label, icon, color, tag_class AS "tagClass", description, label_en AS "labelEn", description_en AS "descriptionEn" FROM categories ORDER BY position, slug`),
     db.query(`SELECT key, value FROM site_settings`),
-    db.query(`SELECT id, name, role, bio, photo_url AS photo, social FROM authors WHERE active ORDER BY name`),
+    db.query(`SELECT id, name, role, bio, role_en AS "roleEn", bio_en AS "bioEn", photo_url AS photo, social FROM authors WHERE active ORDER BY name`),
     db.query(`SELECT slug, label FROM tags ORDER BY label`),
-    db.query(`SELECT name, url AS link, description FROM partners WHERE active ORDER BY position, name`),
-    db.query(`SELECT slug, title, contract AS "contractType", location, description, apply_url AS "applyUrl", apply_email AS "applyEmail"
+    db.query(`SELECT name, url AS link, description, description_en AS "descriptionEn" FROM partners WHERE active ORDER BY position, name`),
+    db.query(`SELECT slug, title, contract AS "contractType", location, description,
+              title_en AS "titleEn", contract_en AS "contractTypeEn", location_en AS "locationEn", description_en AS "descriptionEn", apply_url AS "applyUrl", apply_email AS "applyEmail"
               FROM jobs WHERE status = 'ouvert' AND (closes_at IS NULL OR closes_at > now()) ORDER BY published_at DESC NULLS LAST, title`),
     db.query(`SELECT a.id, a.slug, a.status::text AS status, a.type, a.sponsored, a.featured, a.urgent, a.recommended,
                      a.category_slug AS category, a.subcategory, a.author_id AS "authorId", a.author_name AS "authorName",

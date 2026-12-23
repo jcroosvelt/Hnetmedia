@@ -19,6 +19,7 @@ const meta = (h, attr, name) => { const m = h.match(new RegExp(`<meta ${attr}="$
   await db.query("INSERT INTO media_files (media_id, data) VALUES ($1, decode('ffd8ffe0', 'hex'))", [MID]);
   await db.query("INSERT INTO articles (id, slug, status, category_slug, author_name, published_at, main_media_id) VALUES ('a1', 'article-seo', 'publie', 'politique', 'Rédaction', now() - interval '2 hours', $1)", [MID]);
   await db.query("INSERT INTO article_translations (article_id, lang, title, excerpt, content, reviewed) VALUES ('a1', 'fr', 'Titre <b>test</b> & \"guillemets\"', 'Chapeau de test.', '<p>Texte de test.</p>', true)");
+  await db.query("INSERT INTO authors (id, name, role, role_en) VALUES ('t', 'Personne Test', 'Reporter de terrain', 'Field reporter')");
   await db.end();
   execFileSync("node", ["build.js"], { cwd: ROOT, env: { ...process.env, BUILD_OUT: OUT }, stdio: "pipe" });
   const rd = (f) => fs.readFileSync(path.join(OUT, f), "utf8");
@@ -54,6 +55,7 @@ const meta = (h, attr, name) => { const m = h.match(new RegExp(`<meta ${attr}="$
   ok(/hreflang/.test(rd("a-propos.html")) && /og:locale:alternate/.test(rd("a-propos.html")), "page bilingue : hreflang + locale alternative");
   const en = rd("en/index.html");
   ok(meta(en, "property", "og:locale") === "en_GB" && /<html lang="en">/.test(en), "version anglaise : locale en_GB");
+  ok(rd("en/equipe.html").includes("Field reporter") && rd("equipe.html").includes("Reporter de terrain") && !rd("en/equipe.html").includes("Reporter de terrain"), "équipe : fonction traduite sur la version anglaise");
   ok(fs.existsSync(path.join(OUT, "en/politics.html")) && !fs.existsSync(path.join(OUT, "en/politique.html")), "rubrique anglaise : /en/politics");
   ok(/rel="canonical" href="https:\/\/www\.hnetmedia\.com\/en\/politics"/.test(rd("en/politics.html")), "rubrique anglaise : canonical /en/politics");
   ok(/hreflang="en" href="https:\/\/www\.hnetmedia\.com\/en\/politics"/.test(rd("politique.html")) && /href="\/en\/politics"/.test(rd("politique.html")) && !/\/en\/politique/.test(rd("politique.html") + sm + en), "page française, plan du site et accueil anglais pointent vers /en/politics");

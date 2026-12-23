@@ -154,4 +154,11 @@ module.exports = {
   "Toutes les pages du site HNet Media.": "All the pages of the HNet Media website.",
   "Recherche": "Search",
   "Recherchez un article sur HNet Media.": "Search for an article on HNet Media.",
+  "Confirmer mon inscription": "Confirm my subscription",
+  "Confirmation de l'inscription à la newsletter de HNet Media.": "Confirm your subscription to the HNet Media newsletter.",
+  "Me désinscrire": "Unsubscribe",
+  "Désinscription de la newsletter de HNet Media.": "Unsubscribe from the HNet Media newsletter.",
+  "Notre newsletter": "Our newsletter",
+  "Recevez l'actualité de HNet Media par e-mail.": "Get HNet Media news by e-mail.",
+  "J'accepte de recevoir la newsletter de HNet Media par e-mail. Je peux me désinscrire à tout moment via le lien présent dans chaque envoi.": "I agree to receive the HNet Media newsletter by e-mail. I can unsubscribe at any time using the link in every message.",
 };

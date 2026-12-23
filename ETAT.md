@@ -52,7 +52,7 @@
 
 ## 4. À faire par moi (Claude), quand le propriétaire le demande
 
-- [ ] Brancher la **newsletter** (après achat du domaine)
+- [ ] **Newsletter** : le code est prêt (inscription, confirmation, désinscription) ; il s'active tout seul au prochain déploiement quand un domaine est vérifié chez Resend. Reste à prévoir l'envoi des numéros.
 
 ## 5. Décisions du propriétaire (à ne pas remettre en cause)
 
@@ -69,6 +69,8 @@
 - Base de production : migrations **0001 à 0010** appliquées ; branches de secours Neon conservées avant les migrations 0006 et 0007
 
 ## 7. Journal des modifications (le plus récent en haut)
+
+- **23 déc. 2026 — Newsletter préparée** : pages de confirmation et de désinscription (FR/EN) ; formulaire masqué tant qu'aucun domaine d'envoi n'est vérifié.
 
 - **23 déc. 2026 — Champs anglais** pour les fiches d'équipe, les partenaires et les offres d'emploi (facultatifs dans `/admin` ; vide = texte français). Migration 0011 (ajout de colonnes), appliquée après une branche de secours Neon.
 

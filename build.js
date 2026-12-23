@@ -20,6 +20,8 @@ require("./server/env")(); // charge .env.local en local (sans effet sur Vercel)
 const { loadContent } = require("./server/content");
 const { jsonForHtml } = require("./server/html");
 const { enPath } = require("./server/catslugs");
+const email = require("./server/email");
+const { NEWSLETTER_CONSENT } = require("./server/site");
 
 const ROOT = __dirname;
 const PAGES_DIR = path.join(ROOT, "pages");
@@ -186,6 +188,17 @@ function prepareLang(lang) {
     .replace("<!--FT_CATS-->", () => categories.map((c) => `<li><a href="/${c.slug}">${escAttr(catLabel(c))}</a></li>`).join("\n        "))
     .replace("<!--SOCIAL-->", () => socLinks.html);
   // Texte du pied de page : réglage facultatif (/admin › Réglages), sinon le texte d'origine du partiel.
+  if (email.canSendToPublic()) {
+    // Domaine d'envoi vérifié chez Resend : le formulaire devient réel (sinon il reste masqué et l'API refuse).
+    footerHtml = footerHtml.replace(/<h2 class="nl-title">[\s\S]*?<\/form>/, () => `<h2 class="nl-title">${T("Notre newsletter")}</h2>
+    <p class="nl-sub">${T("Recevez l'actualité de HNet Media par e-mail.")}</p>
+    <form class="nl-form" id="newsletterForm" data-endpoint="/api/newsletter/subscribe">
+      <input class="nl-email" type="email" id="nlEmail" name="email" placeholder="${T("votre@email.com")}" required>
+      <input type="text" name="hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px">
+      <button class="nl-submit" type="submit">${T("S'abonner")}</button>
+    </form>
+    <p class="nl-sub" style="font-size:12px;margin-top:10px">${T(NEWSLETTER_CONSENT)}</p>`);
+  }
   if (footText) footerHtml = footerHtml.replace(/<p class="ft-desc">[\s\S]*?<\/p>/, () => `<p class="ft-desc">${escAttr(footText)}</p>`);
 
   // Bandeau « urgent » : uniquement s'il existe de vraies alertes (sinon aucun bandeau, jamais de message de remplissage).
@@ -815,6 +828,8 @@ const STATIC_PAGES = {
   "cookies.html": { title: "Politique relative aux cookies", description: "Politique relative aux cookies de HNet Media." },
   "plan-du-site.html": { title: "Plan du site", description: "Toutes les pages du site HNet Media." },
   "recherche.html": { title: "Recherche", description: "Recherchez un article sur HNet Media." },
+  "newsletter-confirmation.html": { title: "Confirmer mon inscription", description: "Confirmation de l'inscription à la newsletter de HNet Media.", private: true },
+  "newsletter-desinscription.html": { title: "Me désinscrire", description: "Désinscription de la newsletter de HNet Media.", private: true },
 };
 
 function injectDynamicBlocks(html, filename) {
@@ -898,7 +913,8 @@ function buildStaticPages() {
       description,
       canonicalPath: `/${filename}`,
       noindexFollow: filename === "recherche.html",
-      extraHead: ["recherche.html", "equipe.html", "carrieres.html"].includes(filename) ? '<link rel="stylesheet" href="/assets/pages.css">' : "",
+      noindex: Boolean(meta.private),
+      extraHead: meta.private || ["recherche.html", "equipe.html", "carrieres.html"].includes(filename) ? '<link rel="stylesheet" href="/assets/pages.css">' : "",
       bodyHtml: `<main>${fragment}</main>`,
     }));
   });
@@ -960,7 +976,7 @@ function collectSitemap() {
     const n = Math.ceil(publishedArticles.filter((a) => (a.tags || []).includes(tg)).length / PER_PAGE);
     for (let i = 2; i <= n; i++) add(`/tag/${slugify(tg)}/page/${i}`, "0.3", "weekly", { solo: true });
   });
-  Object.keys(STATIC_PAGES).filter((f) => f !== "recherche.html").forEach((f) => add(`/${f}`, "0.4", "monthly"));
+  Object.keys(STATIC_PAGES).filter((f) => f !== "recherche.html" && !STATIC_PAGES[f].private).forEach((f) => add(`/${f}`, "0.4", "monthly"));
   publishedArticles.forEach((a) => add(`/article/${a.slug}`, "0.7", "monthly", { lastmod: a.updatedAt || a.publishedAt, alts: a.avail, image: a.mainImage && a.mainImage.url ? { loc: absUrl(a.mainImage.url), title: a.mainImage.alt || a.title } : null }));
 }
 

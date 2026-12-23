@@ -52,7 +52,7 @@ async function subscribe(req, res) {
 
   // Adresse déjà confirmée : aucune modification, aucun e-mail, même réponse (pas de divulgation).
   if (rows.length) {
-    const link = `${siteUrl(req)}/newsletter-confirmation?token=${encodeURIComponent(token)}`;
+    const link = `${siteUrl(req)}${lang === "en" ? "/en" : ""}/newsletter-confirmation?token=${encodeURIComponent(token)}`;
     await email.send({
       to: addr,
       subject: "Confirmez votre inscription à la newsletter HNet Media",

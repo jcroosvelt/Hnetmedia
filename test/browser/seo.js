@@ -59,4 +59,7 @@ const meta = (h, attr, name) => { const m = h.match(new RegExp(`<meta ${attr}="$
   ok(fs.existsSync(path.join(OUT, "en/politics.html")) && !fs.existsSync(path.join(OUT, "en/politique.html")), "rubrique anglaise : /en/politics");
   ok(/rel="canonical" href="https:\/\/www\.hnetmedia\.com\/en\/politics"/.test(rd("en/politics.html")), "rubrique anglaise : canonical /en/politics");
   ok(/hreflang="en" href="https:\/\/www\.hnetmedia\.com\/en\/politics"/.test(rd("politique.html")) && /href="\/en\/politics"/.test(rd("politique.html")) && !/\/en\/politique/.test(rd("politique.html") + sm + en), "page française, plan du site et accueil anglais pointent vers /en/politics");
+  ok(/<form class="nl-form" id="newsletterForm" hidden>/.test(home) && /noindex, nofollow/.test(rd("newsletter-confirmation.html")) && !sm.includes("newsletter"), "newsletter : formulaire masqué sans domaine ; page de confirmation hors référencement");
+  execFileSync("node", ["build.js"], { cwd: ROOT, env: { ...process.env, BUILD_OUT: OUT, RESEND_API_KEY: "test", EMAIL_FROM: "news@exemple.test" }, stdio: "pipe" });
+  ok(/data-endpoint="\/api\/newsletter\/subscribe"/.test(rd("index.html")) && /data-endpoint/.test(rd("en/index.html")), "newsletter : formulaire activé quand l'envoi aux lecteurs est configuré");
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -19,6 +19,7 @@ const path = require("path");
 require("./server/env")(); // charge .env.local en local (sans effet sur Vercel)
 const { loadContent } = require("./server/content");
 const { jsonForHtml } = require("./server/html");
+const { enPath } = require("./server/catslugs");
 
 const ROOT = __dirname;
 const PAGES_DIR = path.join(ROOT, "pages");
@@ -33,7 +34,7 @@ function ensureDir(p) {
   fs.mkdirSync(p, { recursive: true });
 }
 function writeFile(relPath, content) {
-  const full = path.join(DIST_DIR, LANG === "en" && !/^(robots\.txt|sitemap\.xml)$/.test(relPath) ? path.join("en", relPath) : relPath);
+  const full = path.join(DIST_DIR, LANG === "en" && !/^(robots\.txt|sitemap\.xml)$/.test(relPath) ? path.join("en", enPath(relPath)) : relPath);
   ensureDir(path.dirname(full));
   fs.writeFileSync(full, content, "utf8");
 }
@@ -105,7 +106,7 @@ function langSetting(key) {
 }
 // URLs publiques : toujours « propres » (sans .html), préfixées par la langue, absolues pour canonical / sitemap / RSS.
 const cleanPath = (p) => String(p).replace(/\/index\.html$/, "/").replace(/\.html(?=$|[#?])/, "") || "/";
-const pub = (p, lang) => { const pre = (lang || LANG) === "en" ? "/en" : ""; const c = cleanPath(p); return BASE_URL + (c === "/" ? (pre || "/") : pre + c); };
+const pub = (p, lang) => { const en = (lang || LANG) === "en"; const pre = en ? "/en" : ""; const c = en ? enPath(cleanPath(p)) : cleanPath(p); return BASE_URL + (c === "/" ? (pre || "/") : pre + c); };
 
 /* Adresse publique du site (canonical, sitemap, RSS, JSON-LD, aperçus de partage).
    La variable SITE_URL (Vercel) prime : au jour de l'achat du domaine, il suffit de la changer.
@@ -175,7 +176,7 @@ function prepareLang(lang) {
   /* ── PARTIELS ── */
   const tr = (html) => html.replace(/\{\{([^}]+)\}\}/g, (m, k) => T(k));
   const nav = [`<a class="nav-link" data-route="home" href="/">${T("Accueil")}</a>`]
-    .concat(categories.map((c) => `<a class="nav-link" data-route="${c.slug}" href="/${c.slug}">${escAttr(catLabel(c))}</a>`)).join("\n      ");
+    .concat(categories.map((c) => `<a class="nav-link" data-route="${LANG === "en" ? enPath(c.slug) : c.slug}" href="/${c.slug}">${escAttr(catLabel(c))}</a>`)).join("\n      ");
   headerHtml = tr(readFile(path.join(PARTIALS_DIR, "header.html"))).replace("<!--NAV-->", () => nav);
   const footText = lang === "en" ? settings.footerTextEn : settings.footerText;
   footerHtml = tr(readFile(path.join(PARTIALS_DIR, "footer.html")))
@@ -223,8 +224,9 @@ const ASSET_RE = /^\/(assets|media|api|admin)\/|^\/(favicon|icon-|apple-touch|si
 function localize(html) {
   return html.replace(/(href|action)="(\/[^"]*)"/g, (m, attr, u) => {
     if (u.startsWith("//") || ASSET_RE.test(u)) return m;
-    const clean = u.replace(/\/index\.html(?=$|[#?])/, "/").replace(/\.html(?=$|[#?])/, "");
+    let clean = u.replace(/\/index\.html(?=$|[#?])/, "/").replace(/\.html(?=$|[#?])/, "");
     if (LANG !== "en") return `${attr}="${clean}"`;
+    clean = enPath(clean);
     return `${attr}="${clean === "/" ? "/en" : "/en" + (clean.startsWith("/#") || clean.startsWith("/?") ? clean.slice(1) : clean)}"`;
   });
 }
@@ -279,7 +281,7 @@ function wrapPage({ title, description, canonicalPath, ogImage, ogImageInfo, ogT
     : "";
   // Sélecteur de langue : vrai lien vers la même page dans l'autre langue, sinon vers l'accueil de cette langue.
   const langSw = `<div class="lang-sw" role="group" aria-label="${T("Langue")}">${["fr", "en"].map((l) => {
-    const target = has[l] ? (l === "en" ? (here === "/" ? "/en" : "/en" + here) : here) : (l === "en" ? "/en" : "/");
+    const target = has[l] ? (l === "en" ? (here === "/" ? "/en" : "/en" + enPath(here)) : here) : (l === "en" ? "/en" : "/");
     return `<a class="lang-btn${l === LANG ? " active" : ""}" href="${target}" hreflang="${l}" lang="${l}"${l === LANG ? ' aria-current="true"' : ""}>${l.toUpperCase()}</a>`;
   }).join("")}</div>`;
   const jsonLd = structuredData.map((obj) => `<script type="application/ld+json">${jsonForHtml(obj)}</script>`).join("\n");

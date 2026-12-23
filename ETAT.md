@@ -53,7 +53,6 @@
 ## 4. À faire par moi (Claude), quand le propriétaire le demande
 
 - [ ] Brancher la **newsletter** (après achat du domaine)
-- [ ] Adresses anglaises des rubriques (`/en/politics` au lieu de `/en/politique`)
 - [ ] Traduction anglaise des fiches d'équipe, partenaires et offres (données saisies en français aujourd'hui)
 
 ## 5. Décisions du propriétaire (à ne pas remettre en cause)
@@ -71,6 +70,8 @@
 - Base de production : migrations **0001 à 0010** appliquées ; branches de secours Neon conservées avant les migrations 0006 et 0007
 
 ## 7. Journal des modifications (le plus récent en haut)
+
+- **23 déc. 2026 — Adresses anglaises des rubriques** : `/en/politics`, `/en/world`, `/en/economy`, `/en/health` (les anciennes adresses redirigent).
 
 - **23 déc. 2026 — Style des pages Recherche, Équipe, Carrières.** Feuille `assets/pages.css` (couleurs et polices du site) : champ de recherche mis en avant, vignettes des résultats avec la photo de l'article, cartes d'équipe avec photo ou initiale, offres avec étiquettes et bouton « Postuler ». Vérifié sur mobile et ordinateur, sans erreur CSP.
 

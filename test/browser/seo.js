@@ -54,4 +54,7 @@ const meta = (h, attr, name) => { const m = h.match(new RegExp(`<meta ${attr}="$
   ok(/hreflang/.test(rd("a-propos.html")) && /og:locale:alternate/.test(rd("a-propos.html")), "page bilingue : hreflang + locale alternative");
   const en = rd("en/index.html");
   ok(meta(en, "property", "og:locale") === "en_GB" && /<html lang="en">/.test(en), "version anglaise : locale en_GB");
+  ok(fs.existsSync(path.join(OUT, "en/politics.html")) && !fs.existsSync(path.join(OUT, "en/politique.html")), "rubrique anglaise : /en/politics");
+  ok(/rel="canonical" href="https:\/\/www\.hnetmedia\.com\/en\/politics"/.test(rd("en/politics.html")), "rubrique anglaise : canonical /en/politics");
+  ok(/hreflang="en" href="https:\/\/www\.hnetmedia\.com\/en\/politics"/.test(rd("politique.html")) && /href="\/en\/politics"/.test(rd("politique.html")) && !/\/en\/politique/.test(rd("politique.html") + sm + en), "page française, plan du site et accueil anglais pointent vers /en/politics");
 })().catch((e) => { console.error(e); process.exit(1); });

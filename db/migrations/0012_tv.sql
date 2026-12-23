@@ -1,5 +1,5 @@
 -- ════════════════════════════════════════════════════════════════
--- HNet Media — migration 0011 : HNet TV (chaînes, bibliothèque, programmation, régie, bandeau)
+-- HNet Media — migration 0012 : HNet TV (chaînes, bibliothèque, programmation, régie, bandeau)
 --  • tv_sources   : vidéos et directs (YouTube, Facebook, HLS, MP4). Aucune clé de diffusion ici.
 --  • tv_playlists : suites de vidéos (remplissage 24 h/24, soirées, etc.)
 --  • tv_channels  : chaînes ; « régie » = direct qui prend l'antenne immédiatement

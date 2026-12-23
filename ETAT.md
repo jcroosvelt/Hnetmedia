@@ -8,7 +8,7 @@
 
 | Domaine | État | Détail |
 |---|---|---|
-| **HNet TV — régie** (`/admin › HNet TV`) | ⚠️ **Inactif** tant que la migration 0012 n'est pas appliquée (onglet masqué) | Chaînes, bibliothèque (YouTube, Facebook, .m3u8, .mp4), playlists, grille répétée, prise d'antenne, flash info, bandeau. **Aucun contenu** : à saisir par la rédaction. Testé sur base locale et dans un navigateur |
+| **HNet TV — régie** (`/admin › HNet TV`) | ⚠️ Code et base en place, **pas encore vérifié sur le site en ligne** | Chaînes, bibliothèque (YouTube, Facebook, .m3u8, .mp4), playlists, grille répétée, prise d'antenne, flash info, bandeau. **Aucun contenu** : à saisir par la rédaction. Testé sur base locale et dans un navigateur |
 | **HNet TV — application** | ⚠️ Écrite et testée, **pas d'APK** | Flutter (`tv/app`), 6 tests, captures faites sur la copie web ; jamais lancée sur un téléphone ou un téléviseur ; lecteurs YouTube / Facebook non essayés |
 | Site public français | ✅ En ligne | Accueil, rubriques paginées, articles, auteurs, tags, pages fixes, recherche, RSS, plan du site |
 | **Version anglaise** (`/en`) | ✅ En ligne | Interface traduite ; un article n'y paraît que si sa traduction est **relue et validée par un humain** (jamais de traduction automatique) |
@@ -40,7 +40,7 @@
 
 ## 3. À faire par le propriétaire
 
-- [ ] **HNet TV** : autoriser la suppression d'une ancienne branche de secours Neon (ex. `secours-avant-migration-0003`) pour sauvegarder puis appliquer la migration 0012
+- [ ] **HNet TV** : ouvrir `/admin › HNet TV` sur le site en ligne (se reconnecter si l'onglet manque) et confirmer qu'il fonctionne
 
 - [ ] **HNet TV** : ajouter de vraies vidéos et une playlist de remplissage dans `/admin › HNet TV`
 - [ ] **HNet TV** : dire quand compiler l'APK (puis l'essayer sur un téléphone et une Android TV)
@@ -74,9 +74,11 @@
 
 - Tests automatiques : **35 tests API** (dont push et HNet TV), 6 tests de l'application, régie vérifiée dans un navigateur ; vérifications navigateur (`e2e`, `roles`, `catalog`, `search`, `contact`, `pagination`) toutes passées (+ `seo` : 23 vérifications du HTML généré) et **434 vérifications navigateur** (ordinateur + mobile), tous passés au dernier changement
 - La construction du site échoue si une phrase de l'interface n'a pas de traduction anglaise
-- Base de production : migrations **0001 à 0011** appliquées ; **0012 (HNet TV) PAS encore appliquée** : Neon refuse toute nouvelle branche de secours ou instantané (limite atteinte), décision du propriétaire attendue ; branches de secours Neon conservées avant les migrations 0006 et 0007
+- Base de production : migrations **0001 à 0012** appliquées (0012 le 23 déc., après la branche de secours `secours-avant-0012-hnet-tv` ; l'ancienne `secours-avant-migration-0003` a été supprimée avec l'accord du propriétaire, la limite Neon étant atteinte) ; branches de secours Neon conservées avant les migrations 0006 et 0007
 
 ## 7. Journal des modifications (le plus récent en haut)
+
+- **23 déc. 2026 — HNet TV, base de données.** Migration 0012 appliquée en production après branche de secours Neon.
 
 - **23 déc. 2026 — HNet TV.** Migration 0012 (tables `tv_*`, permission `tv.manage`, chaîne « HNet TV » vide), API `/api/tv`, régie dans `/admin`, application Flutter `tv/app`, serveur de direct facultatif pour OBS. APK non compilé.
 

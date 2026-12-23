@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hnet_tv/api.dart';
 import 'package:hnet_tv/controller.dart';
 import 'package:hnet_tv/main.dart';
-import 'package:hnet_tv/pages/guide.dart';
 import 'package:hnet_tv/player.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -72,12 +71,6 @@ void main() {
     expect(Program.fromJson(program('d', start, const Duration(hours: 1), live: true)).offsetAt(start.add(const Duration(minutes: 5))), 0);
   });
 
-  test('la date de la grille suit l’heure d’Haïti (été comme hiver)', () {
-    expect(haitiDate(DateTime.utc(2027, 1, 5, 3)).day, 4);
-    expect(haitiDate(DateTime.utc(2027, 1, 5, 6)).day, 5);
-    expect(haitiDate(DateTime.utc(2027, 7, 6, 4, 30)).day, 6);
-  });
-
   testWidgets('direct : programme, flash info, téléspectateurs et rappel', (tester) async {
     final tv = await open(tester);
     expect(find.text('LECTURE Le Journal'), findsOneWidget);
@@ -117,6 +110,30 @@ void main() {
     expect(tv.sleepAt, isNotNull);
     await tester.pump(const Duration(minutes: 31));
     expect(tv.asleep, isTrue);
+    await close(tester);
+  });
+
+  testWidgets('dock : quatre onglets, sans guide', (tester) async {
+    await open(tester);
+    for (final label in ['Direct', 'Replay', 'Actus', 'Réglages']) {
+      expect(find.text(label), findsWidgets);
+    }
+    expect(find.text('Guide'), findsNothing);
+    await tester.tap(find.text('Actus'));
+    await tester.pumpAndSettle();
+    expect(find.text('Actualités HNet Media'), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('en revenant dans l’application, on retrouve le direct', (tester) async {
+    await open(tester);
+    await tester.tap(find.text('Réglages'));
+    await tester.pumpAndSettle();
+    for (final state in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused, AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('LECTURE Le Journal'), findsOneWidget);
     await close(tester);
   });
 

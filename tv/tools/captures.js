@@ -58,11 +58,11 @@ const TYPES = { ".js": "application/javascript", ".wasm": "application/wasm", ".
   const shot = (page, name) => page.screenshot({ path: path.join(SHOTS, name + ".png") });
   const tap = async (page, x, y, wait = 2500) => { await page.mouse.click(x, y); await page.waitForTimeout(wait); };
 
-  // Téléphone (412×880) : la barre du bas a 5 onglets.
+  // Téléphone (412×880) : le dock du bas a 4 onglets.
   const tel = await open({ width: 412, height: 880 }, 2);
   await shot(tel.page, "tel-1-direct");
-  for (const [i, name] of [[1, "tel-2-guide"], [2, "tel-3-replay"], [3, "tel-4-actus"], [4, "tel-5-reglages"]]) {
-    await tap(tel.page, 41 + i * 82.4, 840);
+  for (const [i, name] of [[1, "tel-2-replay"], [2, "tel-3-actus"], [3, "tel-4-reglages"]]) {
+    await tap(tel.page, 66 + i * 93, 831);
     await shot(tel.page, name);
   }
   await tel.ctx.close();
@@ -78,8 +78,8 @@ const TYPES = { ".js": "application/javascript", ".wasm": "application/wasm", ".
   await tvs.page.keyboard.press("ArrowUp"); await tvs.page.waitForTimeout(3000);
   await shot(tvs.page, "tv-4-zapping");
   await tvs.page.keyboard.press("Escape"); await tvs.page.waitForTimeout(1500);
-  await tap(tvs.page, 54, 190);
-  await shot(tvs.page, "tv-5-guide");
+  await tap(tvs.page, 61, 371);
+  await shot(tvs.page, "tv-5-replay");
   await tvs.ctx.close();
 
   await browser.close(); server.close(); await db.end();

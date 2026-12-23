@@ -9,6 +9,9 @@ class C {
   static const navyLight = Color(0xFF1E4080);
   static const cyan = Color(0xFF00C8F0);
   static const white = Colors.white;
+  static const ink = Color(0xFF111827);
+  static const greyDark = Color(0xFF4B5563);
+  static const greyBg = Color(0xFFF3F4F6);
   static const grey = Color(0xFF9CA3AF);
   static const greyLight = Color(0xFFE5E7EB);
 }
@@ -16,21 +19,22 @@ class C {
 const titleFont = 'Playfair Display';
 const bodyFont = 'Inter';
 
-TextStyle titleStyle(double size, {Color color = C.white}) => TextStyle(
+TextStyle titleStyle(double size, {Color color = C.navy}) => TextStyle(
     fontFamily: titleFont, fontSize: size, height: 1.2, color: color, fontWeight: FontWeight.w700,
     fontVariations: const [FontVariation('wght', 700)]);
 
-TextStyle textStyle(double size, {Color color = C.white, int weight = 400}) => TextStyle(
+TextStyle textStyle(double size, {Color color = C.navy, int weight = 400}) => TextStyle(
     fontFamily: bodyFont, fontSize: size, height: 1.2, color: color,
     fontWeight: weight >= 600 ? FontWeight.w700 : FontWeight.w400,
     fontVariations: [FontVariation('wght', weight.toDouble())]);
 
 ThemeData buildTheme() => ThemeData(
       useMaterial3: true,
-      brightness: Brightness.dark,
+      brightness: Brightness.light,
       fontFamily: bodyFont,
-      scaffoldBackgroundColor: C.navy,
-      colorScheme: const ColorScheme.dark(
-          primary: C.orange, onPrimary: C.white, secondary: C.cyan, onSecondary: C.navy, surface: C.navyMid, onSurface: C.white),
+      scaffoldBackgroundColor: C.white,
+      colorScheme: const ColorScheme.light(
+          primary: C.orange, onPrimary: C.white, secondary: C.navyLight, onSecondary: C.white, surface: C.white, onSurface: C.navy),
+      appBarTheme: const AppBarTheme(backgroundColor: C.white, surfaceTintColor: Colors.transparent, foregroundColor: C.navy),
       focusColor: C.cyan.withValues(alpha: .24),
     );

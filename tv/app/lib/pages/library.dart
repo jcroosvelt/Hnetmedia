@@ -5,7 +5,6 @@ import '../api.dart';
 import '../controller.dart';
 import '../theme.dart';
 import '../widgets.dart';
-import 'guide.dart';
 import 'live.dart';
 
 /// Grille d'images commune aux écrans « Replay » et « Actualités ».
@@ -30,7 +29,7 @@ class _CardsState<T> extends State<_Cards<T>> {
             builder: (context, snap) {
               if (snap.hasError) return ErrorRetry(onRetry: () => setState(() => future = widget.load()));
               if (!snap.hasData) return const Center(child: CircularProgressIndicator(color: C.orange));
-              if (snap.data!.isEmpty) return Center(child: Text(widget.empty, textAlign: TextAlign.center, style: textStyle(14, color: C.grey)));
+              if (snap.data!.isEmpty) return Center(child: Text(widget.empty, textAlign: TextAlign.center, style: textStyle(14, color: C.greyDark)));
               return GridView.builder(
                 padding: const EdgeInsets.all(16),
                 gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 380, mainAxisExtent: 290, crossAxisSpacing: 14, mainAxisSpacing: 14),
@@ -44,7 +43,7 @@ class _CardsState<T> extends State<_Cards<T>> {
 }
 
 Widget _card({required VoidCallback onTap, String? image, String? kicker, required String title, String? detail}) => TvFocus(
-      color: C.navyMid,
+      color: C.greyBg,
       onTap: onTap,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         ClipRRect(
@@ -59,7 +58,7 @@ Widget _card({required VoidCallback onTap, String? image, String? kicker, requir
             Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: titleStyle(16)),
             if (detail != null) ...[
               const SizedBox(height: 5),
-              Text(detail, maxLines: 2, overflow: TextOverflow.ellipsis, style: textStyle(12, color: C.grey)),
+              Text(detail, maxLines: 2, overflow: TextOverflow.ellipsis, style: textStyle(12, color: C.greyDark)),
             ],
           ]),
         ),
@@ -101,5 +100,18 @@ class NewsPage extends StatelessWidget {
           title: a.title,
           detail: a.excerpt,
         ),
+      );
+}
+
+class ErrorRetry extends StatelessWidget {
+  const ErrorRetry({super.key, required this.onRetry});
+  final VoidCallback onRetry;
+  @override
+  Widget build(BuildContext context) => Center(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text('Connexion impossible.', style: textStyle(14, color: C.greyDark)),
+          const SizedBox(height: 10),
+          ActionButton(icon: Icons.refresh, label: 'Réessayer', onTap: onRetry),
+        ]),
       );
 }

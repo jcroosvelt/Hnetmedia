@@ -58,7 +58,7 @@ class Pill extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(20)),
-        child: Text(label, style: textStyle(11, weight: 700).copyWith(letterSpacing: .8)),
+        child: Text(label, style: textStyle(11, color: C.white, weight: 700).copyWith(letterSpacing: .8)),
       );
 }
 
@@ -80,7 +80,7 @@ class ProgramProgress extends StatelessWidget {
     final value = total <= 0 ? 0.0 : (now.difference(program.start).inSeconds / total).clamp(0.0, 1.0);
     return ClipRRect(
       borderRadius: BorderRadius.circular(3),
-      child: LinearProgressIndicator(value: value, minHeight: 5, color: C.orange, backgroundColor: C.navyLight),
+      child: LinearProgressIndicator(value: value, minHeight: 5, color: C.orange, backgroundColor: C.greyLight),
     );
   }
 }
@@ -125,14 +125,14 @@ class _TickerState extends State<Ticker> with SingleTickerProviderStateMixin {
     if (widget.messages.isEmpty) return const SizedBox.shrink();
     return Container(
       height: widget.height,
-      color: C.navy,
+      color: C.white,
       child: Row(children: [
         Container(
           color: C.orange,
           height: widget.height,
           alignment: Alignment.center,
           padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Text('INFO', style: textStyle(12, weight: 800)),
+          child: Text('INFO', style: textStyle(12, color: C.white, weight: 800)),
         ),
         Expanded(
           child: ListView.builder(
@@ -190,9 +190,9 @@ class TvScreen extends StatelessWidget {
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(color: C.orange, borderRadius: BorderRadius.circular(8)),
               child: Row(children: [
-                Text('FLASH', style: textStyle(big ? 18 : 12, weight: 800)),
+                Text('FLASH', style: textStyle(big ? 18 : 12, color: C.white, weight: 800)),
                 const SizedBox(width: 12),
-                Expanded(child: Text(n!.alert!, maxLines: 3, overflow: TextOverflow.ellipsis, style: textStyle(big ? 20 : 13, weight: 700))),
+                Expanded(child: Text(n!.alert!, maxLines: 3, overflow: TextOverflow.ellipsis, style: textStyle(big ? 20 : 13, color: C.white, weight: 700))),
               ]),
             ),
           ),
@@ -200,5 +200,25 @@ class TvScreen extends StatelessWidget {
           Positioned(left: 0, right: 0, bottom: 0, child: Ticker(n!.ticker, height: big ? 40 : 26)),
       ]);
     });
+  }
+}
+
+/// Le logo HNet Media (lettres blanches) reste inchangé : sur fond blanc, il est posé sur une pastille marine.
+class Brand extends StatelessWidget {
+  const Brand({super.key, this.height = 30, this.stacked = false});
+  final double height;
+  final bool stacked;
+  @override
+  Widget build(BuildContext context) {
+    final children = [
+      Image.asset('assets/images/logo.png', height: height, semanticLabel: 'HNet'),
+      SizedBox(width: 6, height: stacked ? 2 : 0),
+      Text('TV', style: titleStyle(height * .7, color: C.orange)),
+    ];
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      decoration: BoxDecoration(color: C.navy, borderRadius: BorderRadius.circular(14)),
+      child: stacked ? Column(mainAxisSize: MainAxisSize.min, children: children) : Row(mainAxisSize: MainAxisSize.min, children: children),
+    );
   }
 }

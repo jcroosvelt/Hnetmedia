@@ -9,7 +9,7 @@
 | Domaine | État | Détail |
 |---|---|---|
 | **HNet TV — régie** (`/admin › HNet TV`) | ⚠️ Code et base en place, **pas encore vérifié sur le site en ligne** | Chaînes, bibliothèque (YouTube, Facebook, .m3u8, .mp4), playlists, grille répétée, prise d'antenne, flash info, bandeau. **Aucun contenu** : à saisir par la rédaction. Testé sur base locale et dans un navigateur |
-| **HNet TV — application** | ⚠️ Écrite et testée, **pas d'APK** | Flutter (`tv/app`), 6 tests, captures faites sur la copie web ; jamais lancée sur un téléphone ou un téléviseur ; lecteurs YouTube / Facebook non essayés |
+| **HNet TV — application** | ⚠️ Écrite et testée, **pas d'APK** | Flutter (`tv/app`), fond blanc, menu « dock » (Direct, Replay, Actus, Réglages), s'ouvre toujours sur le direct ; 7 tests, captures faites sur la copie web ; jamais lancée sur un téléphone ou un téléviseur ; lecteurs YouTube / Facebook non essayés |
 | Site public français | ✅ En ligne | Accueil, rubriques paginées, articles, auteurs, tags, pages fixes, recherche, RSS, plan du site |
 | **Version anglaise** (`/en`) | ✅ En ligne | Interface traduite ; un article n'y paraît que si sa traduction est **relue et validée par un humain** (jamais de traduction automatique) |
 | Contact | ✅ Actif | Message enregistré dans la base, lu dans `/admin › Messages` |
@@ -72,11 +72,13 @@
 
 ## 6. Qualité
 
-- Tests automatiques : **35 tests API** (dont push et HNet TV), 6 tests de l'application, régie vérifiée dans un navigateur ; vérifications navigateur (`e2e`, `roles`, `catalog`, `search`, `contact`, `pagination`) toutes passées (+ `seo` : 23 vérifications du HTML généré) et **434 vérifications navigateur** (ordinateur + mobile), tous passés au dernier changement
+- Tests automatiques : **35 tests API** (dont push et HNet TV), 7 tests de l'application, régie vérifiée dans un navigateur ; vérifications navigateur (`e2e`, `roles`, `catalog`, `search`, `contact`, `pagination`) toutes passées (+ `seo` : 23 vérifications du HTML généré) et **434 vérifications navigateur** (ordinateur + mobile), tous passés au dernier changement
 - La construction du site échoue si une phrase de l'interface n'a pas de traduction anglaise
 - Base de production : migrations **0001 à 0012** appliquées (0012 le 23 déc., après la branche de secours `secours-avant-0012-hnet-tv` ; l'ancienne `secours-avant-migration-0003` a été supprimée avec l'accord du propriétaire, la limite Neon étant atteinte) ; branches de secours Neon conservées avant les migrations 0006 et 0007
 
 ## 7. Journal des modifications (le plus récent en haut)
+
+- **23 déc. 2026 — HNet TV, interface.** Fond blanc partout (le logo, à lettres blanches, est posé sur une pastille marine), menu en « dock », onglet Guide retiré, l'application revient sur le direct à chaque ouverture.
 
 - **23 déc. 2026 — HNet TV, base de données.** Migration 0012 appliquée en production après branche de secours Neon.
 

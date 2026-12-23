@@ -12,7 +12,7 @@ class VodPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(backgroundColor: C.navy, title: Text('Replay', style: titleStyle(18))),
+        appBar: AppBar(title: Text('Replay', style: titleStyle(18))),
         body: LayoutBuilder(
           builder: (context, box) => ListView(children: [
             ConstrainedBox(
@@ -24,7 +24,7 @@ class VodPage extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(source.title, style: titleStyle(22)),
                 if (source.description != null)
-                  Padding(padding: const EdgeInsets.only(top: 8), child: Text(source.description!, style: textStyle(14, color: C.greyLight))),
+                  Padding(padding: const EdgeInsets.only(top: 8), child: Text(source.description!, style: textStyle(14, color: C.greyDark))),
               ]),
             ),
           ]),

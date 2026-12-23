@@ -8,6 +8,7 @@ import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
 import 'api.dart';
 import 'theme.dart';
+import 'widgets.dart';
 
 /// Ce qu'il faut jouer. [position] donne l'endroit où reprendre pour être « à l'heure » (null : depuis le début).
 class PlaySpec {
@@ -35,21 +36,21 @@ class Mire extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ColoredBox(
-        color: C.navy,
+        color: C.white,
         child: Center(
           child: FittedBox(
             fit: BoxFit.scaleDown,
             child: Padding(
               padding: const EdgeInsets.all(20),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Image.asset('assets/images/logo.png', width: 220),
+                const Brand(height: 70),
                 const SizedBox(height: 14),
                 Row(mainAxisSize: MainAxisSize.min, children: [
-                  for (final color in [C.white, C.cyan, C.navyLight, C.orange, C.orangeLight, C.grey])
+                  for (final color in [C.navy, C.cyan, C.navyLight, C.orange, C.orangeLight, C.grey])
                     Container(width: 36, height: 8, color: color),
                 ]),
                 const SizedBox(height: 14),
-                if (message != null) Text(message!, textAlign: TextAlign.center, style: textStyle(14, color: C.greyLight)),
+                if (message != null) Text(message!, textAlign: TextAlign.center, style: textStyle(14, color: C.greyDark)),
                 if (busy) const Padding(padding: EdgeInsets.only(top: 10), child: CircularProgressIndicator(color: C.orange)),
               ]),
             ),
@@ -124,7 +125,7 @@ class _VideoState extends State<_Video> {
     if (failed) return const Mire(message: 'Signal momentanément interrompu. Nouvel essai…', busy: true);
     if (!c.value.isInitialized) return const Mire(busy: true);
     return ColoredBox(
-      color: Colors.black,
+      color: C.white,
       child: Center(child: AspectRatio(aspectRatio: c.value.aspectRatio, child: VideoPlayer(c))),
     );
   }
@@ -153,7 +154,7 @@ class _YouTubeState extends State<_YouTube> {
 
   @override
   Widget build(BuildContext context) =>
-      IgnorePointer(child: ColoredBox(color: Colors.black, child: Center(child: YoutubePlayer(controller: c))));
+      IgnorePointer(child: ColoredBox(color: C.white, child: Center(child: YoutubePlayer(controller: c))));
 }
 
 /// Facebook Live / vidéos Facebook : lecteur officiel de Facebook (la vidéo doit être publique).
@@ -173,7 +174,7 @@ class _FacebookState extends State<_Facebook> {
     if (kIsWeb) return;
     c = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setBackgroundColor(Colors.black)
+      ..setBackgroundColor(C.white)
       ..loadRequest(Uri.https('www.facebook.com', '/plugins/video.php', {'href': widget.spec.source.url, 'show_text': 'false', 'autoplay': 'true'}));
   }
 

@@ -111,8 +111,6 @@ class TvApi {
 
   Future<List<Channel>> channels() async => [for (final c in (await _get({'r': 'channels'}))['channels'] as List) Channel.fromJson(c)];
   Future<Now> now(String channel) async => Now.fromJson(await _get({'r': 'now', 'channel': channel}));
-  Future<List<Program>> guide(String channel, String date) async =>
-      [for (final p in (await _get({'r': 'guide', 'channel': channel, 'date': date}))['programs'] as List) Program.fromJson(p)];
   Future<List<Source>> replay() async => [for (final s in (await _get({'r': 'replay'}))['items'] as List) Source.fromJson(s)];
   Future<List<Article>> news() async => [for (final a in (await _get({'r': 'news'}))['items'] as List) Article.fromJson(a)];
 

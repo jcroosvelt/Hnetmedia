@@ -12,6 +12,10 @@ pilotée depuis `/admin › HNet TV`.
 | `db/migrations/0012_tv.sql` | tables `tv_*`, permission `tv.manage` (administrateur, rédacteur en chef) |
 | `tv/serveur-direct/` | serveur facultatif pour diffuser depuis OBS / régie sans YouTube |
 
+## Interface de l'application (choix du propriétaire, 23 déc. 2026)
+Fond blanc partout ; menu en « dock » : Direct, Replay, Actus, Réglages (pas d'onglet Guide) ; l'application s'ouvre
+(et se rouvre) toujours sur le direct.
+
 ## Comment la chaîne décide ce qui passe
 1. **Régie** (« Prendre l'antenne ») ; 2. **grille** (si deux programmes se chevauchent, le dernier commencé l'emporte,
 puis le premier reprend) ; 3. **playlist de remplissage** en boucle ; 4. **mire**.

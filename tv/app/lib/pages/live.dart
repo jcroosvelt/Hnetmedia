@@ -69,10 +69,10 @@ class _Infos extends StatelessWidget {
                 padding: const EdgeInsets.only(right: 8),
                 child: TvFocus(
                   radius: 22,
-                  color: c.slug == tv.channel?.slug ? C.orange : C.navyMid,
+                  color: c.slug == tv.channel?.slug ? C.orange : C.greyBg,
                   onTap: () => tv.select(c),
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Center(child: Text('${c.number}  ${c.name}', style: textStyle(13, weight: 700))),
+                  child: Center(child: Text('${c.number}  ${c.name}', style: textStyle(13, color: c.slug == tv.channel?.slug ? C.white : C.navy, weight: 700))),
                 ),
               ),
           ]),
@@ -82,18 +82,18 @@ class _Infos extends StatelessWidget {
         Row(children: [
           originPill(p),
           const Spacer(),
-          const Icon(Icons.visibility_outlined, size: 16, color: C.cyan),
+          const Icon(Icons.visibility_outlined, size: 16, color: C.navyLight),
           const SizedBox(width: 5),
-          Text('${n!.viewers}', style: textStyle(13, color: C.cyan, weight: 600)),
+          Text('${n!.viewers}', style: textStyle(13, color: C.navyLight, weight: 600)),
         ]),
         const SizedBox(height: 10),
         Text(p.title.isEmpty ? 'Programmes à venir' : p.title, style: titleStyle(24)),
         const SizedBox(height: 4),
-        Text(p.end == null ? 'Depuis ${hm(p.start)}' : '${hm(p.start)} – ${hm(p.end)}', style: textStyle(13, color: C.grey)),
+        Text(p.end == null ? 'Depuis ${hm(p.start)}' : '${hm(p.start)} – ${hm(p.end)}', style: textStyle(13, color: C.greyDark)),
         const SizedBox(height: 10),
         ProgramProgress(program: p, now: tv.serverNow),
         if (p.source?.description != null)
-          Padding(padding: const EdgeInsets.only(top: 10), child: Text(p.source!.description!, style: textStyle(14, color: C.greyLight))),
+          Padding(padding: const EdgeInsets.only(top: 10), child: Text(p.source!.description!, style: textStyle(14, color: C.greyDark))),
         const SizedBox(height: 14),
         Wrap(spacing: 10, runSpacing: 10, children: [
           ActionButton(icon: Icons.fullscreen, label: 'Plein écran', primary: true, autofocus: true, onTap: onFullScreen),
@@ -119,10 +119,14 @@ class ActionButton extends StatelessWidget {
   Widget build(BuildContext context) => TvFocus(
         radius: 24,
         autofocus: autofocus,
-        color: primary ? C.orange : C.navyMid,
+        color: primary ? C.orange : C.greyBg,
         onTap: onTap,
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(icon, size: 20), const SizedBox(width: 8), Text(label, style: textStyle(14, weight: 700))]),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 20, color: primary ? C.white : C.navy),
+          const SizedBox(width: 8),
+          Text(label, style: textStyle(14, color: primary ? C.white : C.navy, weight: 700)),
+        ]),
       );
 }
 
@@ -136,13 +140,13 @@ class _Next extends StatelessWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text('À suivre', style: titleStyle(20)),
       const SizedBox(height: 10),
-      if (next.isEmpty) Text('Rien d’annoncé pour le moment.', style: textStyle(14, color: C.grey)),
+      if (next.isEmpty) Text('Rien d’annoncé pour le moment.', style: textStyle(14, color: C.greyDark)),
       for (final p in next) Padding(padding: const EdgeInsets.only(bottom: 10), child: ProgramTile(tv: tv, program: p)),
     ]);
   }
 }
 
-/// Une ligne de la grille ; toucher un programme à venir pose ou retire un rappel.
+/// Une ligne de programme ; toucher un programme à venir pose ou retire un rappel.
 class ProgramTile extends StatelessWidget {
   const ProgramTile({super.key, required this.tv, required this.program});
   final TvController tv;
@@ -155,7 +159,7 @@ class ProgramTile extends StatelessWidget {
     final current = !upcoming && (p.end == null || p.end!.isAfter(tv.serverNow));
     final reminded = tv.isReminded(p);
     return TvFocus(
-      color: current ? C.navyLight : C.navyMid,
+      color: current ? C.greyLight : C.greyBg,
       onTap: () {
         if (upcoming) {
           tv.toggleReminder(p);
@@ -170,13 +174,13 @@ class ProgramTile extends StatelessWidget {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('${hm(p.start)}${current ? '  ·  En ce moment' : ''}${p.isLive ? '  ·  Direct' : ''}',
-                style: textStyle(12, color: current ? C.cyan : C.grey, weight: 600)),
+                style: textStyle(12, color: current ? C.orange : C.greyDark, weight: 600)),
             const SizedBox(height: 4),
             Text(p.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: textStyle(14, weight: 700)),
           ]),
         ),
         if (upcoming)
-          Icon(reminded ? Icons.notifications_active : Icons.notifications_none, color: reminded ? C.orange : C.grey, semanticLabel: reminded ? 'Retirer le rappel' : 'Me le rappeler'),
+          Icon(reminded ? Icons.notifications_active : Icons.notifications_none, color: reminded ? C.orange : C.greyDark, semanticLabel: reminded ? 'Retirer le rappel' : 'Me le rappeler'),
       ]),
     );
   }

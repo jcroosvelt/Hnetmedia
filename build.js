@@ -815,9 +815,10 @@ const STATIC_PAGES = {
 function injectDynamicBlocks(html, filename) {
   if (filename === "equipe.html") {
     const teamHtml = authors.length
-      ? `<div class="static-grid">${authors.map((a) => `
-          <a class="static-card" href="/auteur/${a.id}.html" style="text-decoration:none">
-            <strong>${escAttr(a.name)}</strong><span>${escAttr(a.role || "")}</span>
+      ? `<div class="static-grid team-grid">${authors.map((a) => `
+          <a class="static-card team-card" href="/auteur/${a.id}.html">
+            ${a.photo ? `<img class="team-photo" src="${escAttr(a.photo)}" alt="" width="84" height="84" loading="lazy">` : `<span class="team-photo team-initial" aria-hidden="true">${escAttr(a.name.charAt(0))}</span>`}
+            <strong>${escAttr(a.name)}</strong>${a.role ? `<span class="team-role">${escAttr(a.role)}</span>` : ""}${a.bio ? `<span class="team-bio">${escAttr(a.bio)}</span>` : ""}
           </a>`).join("")}</div>`
       : emptyState("👥", T("Fiches de l'équipe à venir"), T("Les profils des journalistes s'afficheront ici dès qu'ils seront ajoutés."));
     html = html.replace('<div id="teamList"><!--TEAM--></div>', () => `<div id="teamList">${teamHtml}</div>`);
@@ -855,13 +856,13 @@ function injectDynamicBlocks(html, filename) {
   }
   if (filename === "carrieres.html" && settings.jobs && settings.jobs.length) {
     const apply = T("Postuler");
-    const jobsHtml = `<div class="static-grid">${settings.jobs.map((j) => {
-      const meta = [j.contractType, j.location].filter(Boolean).map(escAttr).join(" · ");
+    const jobsHtml = `<div class="static-grid job-grid">${settings.jobs.map((j) => {
+      const chips = [j.contractType, j.location].filter(Boolean).map((x) => `<span class="job-chip">${escAttr(x)}</span>`).join("");
       const desc = escAttr(j.description || "").replace(/\n/g, "<br>");
       const how = /^https:\/\//.test(j.applyUrl || "")
-        ? `<a href="${escAttr(j.applyUrl)}" target="_blank" rel="noopener" style="color:var(--orange);font-weight:600">${apply}</a>`
-        : (j.applyEmail ? `<a href="mailto:${escAttr(j.applyEmail)}" style="color:var(--orange);font-weight:600">${apply} : ${escAttr(j.applyEmail)}</a>` : "");
-      return `<div class="static-card"><strong>${escAttr(j.title)}</strong>${meta ? `<span>${meta}</span>` : ""}<span>${desc}</span>${how ? `<span>${how}</span>` : ""}</div>`;
+        ? `<a class="page-btn" href="${escAttr(j.applyUrl)}" target="_blank" rel="noopener">${apply}</a>`
+        : (j.applyEmail ? `<a class="page-btn" href="mailto:${escAttr(j.applyEmail)}">${apply}</a><span class="job-mail">${escAttr(j.applyEmail)}</span>` : "");
+      return `<div class="static-card job-card">${chips ? `<div class="job-chips">${chips}</div>` : ""}<strong>${escAttr(j.title)}</strong><span class="job-desc">${desc}</span>${how ? `<div class="job-apply">${how}</div>` : ""}</div>`;
     }).join("")}</div>`;
     html = html.replace(/<div id="jobsList">[\s\S]*?<\/div>\s*<\/div>/, () => `<div id="jobsList">${jobsHtml}</div></div>`);
   }
@@ -892,6 +893,7 @@ function buildStaticPages() {
       description,
       canonicalPath: `/${filename}`,
       noindexFollow: filename === "recherche.html",
+      extraHead: ["recherche.html", "equipe.html", "carrieres.html"].includes(filename) ? '<link rel="stylesheet" href="/assets/pages.css">' : "",
       bodyHtml: `<main>${fragment}</main>`,
     }));
   });
@@ -924,6 +926,7 @@ function buildSearchIndex() {
       authorName: authorLabel(a),
       publishedAt: a.publishedAt,
       publishedLabel: formatDateFR(a.publishedAt),
+      image: (a.mainImage && a.mainImage.url) || "",
     };
   });
   writeFile("content/search-index.json", JSON.stringify(index));

@@ -1,6 +1,6 @@
 # HNet Media — où en est-on ?
 
-> **Dernière mise à jour : 23 décembre 2026** · Dernier changement : audit de sécurité fusionné en production (CSP, journal de sécurité, assainissement renforcé). Avant : SEO et aperçus de liens (WhatsApp, Facebook, X, Telegram, LinkedIn) centralisés ; liens Android vérifiés (assetlinks.json).
+> **Dernière mise à jour : 23 décembre 2026** · Dernier changement : pages Recherche, Équipe et Carrières restylées ; audit de sécurité fusionné en production (CSP, journal de sécurité, assainissement renforcé). Avant : SEO et aperçus de liens (WhatsApp, Facebook, X, Telegram, LinkedIn) centralisés ; liens Android vérifiés (assetlinks.json).
 > Ce fichier est mis à jour **après chaque modification** (règle du propriétaire, 11 nov. 2026).
 > Site en ligne : https://hnetmedia.vercel.app · Espace rédaction : `/admin` · Version anglaise : `/en`
 
@@ -53,7 +53,6 @@
 ## 4. À faire par moi (Claude), quand le propriétaire le demande
 
 - [ ] Brancher la **newsletter** (après achat du domaine)
-- [ ] Refaire les pages **article, recherche, équipe, carrières** avec un travail de style dédié (elles ont déjà la nouvelle base)
 - [ ] Adresses anglaises des rubriques (`/en/politics` au lieu de `/en/politique`)
 - [ ] Traduction anglaise des fiches d'équipe, partenaires et offres (données saisies en français aujourd'hui)
 
@@ -72,6 +71,8 @@
 - Base de production : migrations **0001 à 0010** appliquées ; branches de secours Neon conservées avant les migrations 0006 et 0007
 
 ## 7. Journal des modifications (le plus récent en haut)
+
+- **23 déc. 2026 — Style des pages Recherche, Équipe, Carrières.** Feuille `assets/pages.css` (couleurs et polices du site) : champ de recherche mis en avant, vignettes des résultats avec la photo de l'article, cartes d'équipe avec photo ou initiale, offres avec étiquettes et bouton « Postuler ». Vérifié sur mobile et ordinateur, sans erreur CSP.
 
 - **23 déc. 2026 — Sécurité en production.** Fusion de `security-hardening` dans `main` (CSP et anti-clickjacking sur le site public, `security.txt`, journal de sécurité, assainissement HTML renforcé, `/api/health` réduit, détecteur de secrets). Tests : 29 API, 404 vérifications navigateur.
 

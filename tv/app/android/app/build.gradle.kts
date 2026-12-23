@@ -29,11 +29,24 @@ android {
         versionName = flutter.versionName
     }
 
+    // Clé de signature du propriétaire (jamais dans le dépôt) ; sans elle, clé « debug » d'essai.
+    val keystore = System.getenv("HNET_KEYSTORE_PATH")
+    if (keystore != null) {
+        signingConfigs.create("release") {
+            storeFile = file(keystore)
+            storePassword = System.getenv("HNET_KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("HNET_KEY_ALIAS") ?: "hnettv"
+            keyPassword = System.getenv("HNET_KEYSTORE_PASSWORD")
+        }
+    }
+
+    // Sans moteur Flutter x86_64, les bibliothèques x86_64 des extensions feraient planter l'application : on les retire.
+    val cibles = project.findProperty("target-platform")?.toString()
+    if (cibles != null && !cibles.contains("x64")) packaging { jniLibs { excludes += "lib/x86_64/**" } }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (keystore != null) "release" else "debug")
         }
     }
 }

@@ -32,10 +32,10 @@ Captures de l'application : voir l'en-tête de `tools/captures.js`.
 
 ## APK (toujours demander au propriétaire avant)
 `tv/build-apk.sh` produit un APK **universel** (ARM 32 et 64 bits). Sans clé de signature
-(`HNET_KEYSTORE_PATH`), il est signé en « debug » : bon pour essayer, pas pour distribuer.
+(`HNET_KEYSTORE_PATH`, `HNET_KEYSTORE_PASSWORD`, alias `hnettv`), il est signé en « debug » : bon pour essayer, pas pour distribuer.
 
 ## Limites connues
-- Aucun APK n'a encore été compilé ni essayé sur un appareil ou un téléviseur.
+- L'APK 1.0.0 n'a pas encore été essayé sur un appareil ou un téléviseur.
 - Les lecteurs YouTube et Facebook n'ont pas pu être essayés (hôtes inaccessibles ici) ; ils exigent une vidéo publique
   et intégrable. YouTube garde son propre logo dans l'image.
 - Les rappels s'affichent quand l'application est ouverte (pas encore de notification hors de l'application).

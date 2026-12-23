@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:webview_flutter_android/webview_flutter_android.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
 import 'api.dart';
@@ -176,6 +177,9 @@ class _FacebookState extends State<_Facebook> {
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(C.white)
       ..loadRequest(Uri.https('www.facebook.com', '/plugins/video.php', {'href': widget.spec.source.url, 'show_text': 'false', 'autoplay': 'true'}));
+    // La vidéo démarre seule : Android exige sinon un appui sur l'écran.
+    final platform = c!.platform;
+    if (platform is AndroidWebViewController) platform.setMediaPlaybackRequiresUserGesture(false);
   }
 
   @override

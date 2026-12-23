@@ -1913,6 +1913,30 @@
     });
   }
 
+  /* ───────── Verrouillage de l'application Android ─────────
+     L'appli donne son état (window.__appLock) et exécute « lock:on|off » après vérification de l'empreinte.
+     Dans un navigateur, rien n'est affiché. */
+  var lockView = null;
+  function showLock(card) {
+    lockView = card;
+    drawLock();
+    try { if (window.AppBridge) window.AppBridge.postMessage("lock:status"); } catch (e) { /* hors appli */ }
+  }
+  function drawLock() {
+    var st = window.__appLock;
+    if (!lockView || !window.AppBridge || !st || !st.supported) return;
+    clear(lockView);
+    lockView.hidden = false;
+    lockView.appendChild(h("h2", { text: "Verrouillage de l'application" }));
+    lockView.appendChild(h("p", { class: "hn-hint", text: st.enabled
+      ? "Activé : votre empreinte (ou le code du téléphone) est demandée à l'ouverture et après 3 minutes hors de l'application."
+      : "Désactivé. Protège l'administration si quelqu'un prend votre téléphone." }));
+    lockView.appendChild(h("button", { type: "button", class: "hn-btn " + (st.enabled ? "hn-btn-ghost" : "hn-btn-primary"),
+      text: st.enabled ? "Désactiver le verrouillage" : "Activer le verrouillage",
+      onclick: function () { window.AppBridge.postMessage(st.enabled ? "lock:off" : "lock:on"); } }));
+  }
+  window.onAppLock = function (st) { window.__appLock = st; drawLock(); };
+
   /* ───────── Mon compte ───────── */
   function renderAccount(view) {
     var err = h("div", { class: "hn-alert", hidden: true, role: "alert" });
@@ -1936,6 +1960,9 @@
     view.appendChild(heading("Mon compte", S.user.name + " · " + S.user.email + " · " + (ROLES[S.user.role] || S.user.role)));
     view.appendChild(h("div", { class: "hn-card", style: "max-width:520px" }, h("h2", { text: "Mot de passe" }), form,
       h("p", { class: "hn-hint", text: "Après un changement, vos autres sessions sont déconnectées." })));
+    var lockCard = h("div", { class: "hn-card", style: "max-width:520px", hidden: true });
+    view.appendChild(lockCard);
+    showLock(lockCard);
     return Promise.resolve();
   }
 

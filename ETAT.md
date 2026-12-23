@@ -70,6 +70,8 @@
 
 ## 7. Journal des modifications (le plus récent en haut)
 
+- **23 déc. 2026 — Application** : interrupteur « Verrouillage de l'application » dans « Mon compte » (visible seulement dans l'app Android) ; APK désormais compilée dans la session Claude. Mise à jour `sanitize-html` non fusionnée : tous les aperçus Vercel échouent, elle ne peut pas y être validée.
+
 - **23 déc. 2026 — Newsletter préparée** : pages de confirmation et de désinscription (FR/EN) ; formulaire masqué tant qu'aucun domaine d'envoi n'est vérifié.
 
 - **23 déc. 2026 — Champs anglais** pour les fiches d'équipe, les partenaires et les offres d'emploi (facultatifs dans `/admin` ; vide = texte français). Migration 0011 (ajout de colonnes), appliquée après une branche de secours Neon.

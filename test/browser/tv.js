@@ -25,13 +25,14 @@ const ok = (c, m) => { console.log((c ? "  ✔ " : "  ✘ ") + m); if (!c) proce
   // Vignettes de démonstration fabriquées localement (le domaine n'existe pas).
   const art = await browser.newPage({ viewport: { width: 640, height: 360 } });
   const posters = new Map();
-  async function poster(title) {
+  let queue = Promise.resolve();
+  const poster = (title) => (queue = queue.then(async () => {
     if (!posters.has(title)) {
       await art.setContent(`<body style="margin:0;width:640px;height:360px;background:#132B5E;font-family:Georgia,serif;color:#fff;display:flex;align-items:flex-end"><div style="padding:34px;border-left:10px solid #FF6B00;margin:34px"><div style="color:#00C8F0;font:700 20px Arial">DÉMO</div><div style="font-size:46px;font-weight:700">${title}</div></div></body>`);
       posters.set(title, await art.screenshot());
     }
     return posters.get(title);
-  }
+  }));
   for (const [name, opts] of [["ordinateur", { viewport: { width: 1280, height: 900 } }], ["mobile", { ...devices["Pixel 5"] }]]) {
     console.log("\n=== " + name + " ===");
     const ctx = await browser.newContext({ ...opts, baseURL: base });

@@ -57,7 +57,9 @@
       .map(function (a) {
         return (
           '<a class="news-card reveal in" href="' + PRE + '/article/' + esc(a.slug) + '">' +
-          '<div class="nc-img"><div class="nc-img-bg" style="background:var(--navy) url(/assets/logo.png) center/44% no-repeat;height:100%"></div>' +
+          '<div class="nc-img">' + (/^(\/media\/|https:\/\/)/.test(a.image || "")
+            ? '<img class="nc-img-bg" src="' + esc(a.image) + '" alt="" loading="lazy">'
+            : '<div class="nc-img-bg nc-logo"></div>') +
           '<span class="' + esc(a.tagClass || "tag") + ' nc-badge">' + esc(a.categoryLabel) + "</span></div>" +
           '<h3 class="nc-title">' + esc(a.title) + "</h3>" +
           '<p class="nc-excerpt">' + esc(a.excerpt) + "</p>" +

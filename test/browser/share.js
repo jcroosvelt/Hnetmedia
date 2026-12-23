@@ -57,6 +57,17 @@ const PNG = "iVBORw0KGgoAAAANSUhEUgAAAEAAAAAwCAIAAAAuKetIAAAAU0lEQVR4nO3PQQ3AIAD
   await page.evaluate(() => window.onAppShare({ text: "Texte partagé", files: [] }));
   await page.waitForSelector(".hn-toast.err"); ok(/ne permet pas/.test(await page.textContent(".hn-toast.err")), "message clair, aucun brouillon");
   ok((await page.locator(".hn-dlg").count()) === 0, "pas de fenêtre de création");
+  await ctx.close();
+
+  console.log("— Verrouillage de l'application (interrupteur de « Mon compte »)");
+  ({ ctx, page, acks } = await open("partage-ed@h.com"));
+  await page.goto("/admin"); await page.fill("#l-email", "partage-ed@h.com"); await page.fill("#l-pw", pw); await page.click("button[type=submit]"); await page.waitForSelector(".hn-tabs a");
+  await page.goto("/admin#/compte"); await page.waitForSelector("#p-cur");
+  await page.evaluate(() => window.onAppLock({ supported: true, enabled: false }));
+  await page.click("button:has-text('Activer le verrouillage')");
+  ok(acks.includes("lock:status") && acks.includes("lock:on"), "l'écran demande l'état puis l'activation à l'application");
+  await page.evaluate(() => window.onAppLock({ supported: true, enabled: true }));
+  ok((await page.locator("button:has-text('Désactiver le verrouillage')").count()) === 1, "état activé affiché");
   await ctx.close(); await browser.close(); server.close();
   process.exit(process.exitCode || 0);
 })();

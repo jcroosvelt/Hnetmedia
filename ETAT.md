@@ -1,6 +1,6 @@
 # HNet Media — où en est-on ?
 
-> **Dernière mise à jour : 23 décembre 2026** · Dernier changement : **HNet TV** — régie et programmation dans `/admin › HNet TV`, application native (téléphone et Android TV). APK pas encore compilé.
+> **Dernière mise à jour : 23 décembre 2026** · Dernier changement : **HNet TV** — régie et programmation dans `/admin › HNet TV`, application native (téléphone et Android TV). APK pas encore compilé. Avant : pages Recherche, Équipe et Carrières restylées, newsletter préparée, audit de sécurité en production.
 > Ce fichier est mis à jour **après chaque modification** (règle du propriétaire, 11 nov. 2026).
 > Site en ligne : https://hnetmedia.vercel.app · Espace rédaction : `/admin` · Version anglaise : `/en`
 
@@ -58,10 +58,7 @@
 
 ## 4. À faire par moi (Claude), quand le propriétaire le demande
 
-- [ ] Brancher la **newsletter** (après achat du domaine)
-- [ ] Refaire les pages **article, recherche, équipe, carrières** avec un travail de style dédié (elles ont déjà la nouvelle base)
-- [ ] Adresses anglaises des rubriques (`/en/politics` au lieu de `/en/politique`)
-- [ ] Traduction anglaise des fiches d'équipe, partenaires et offres (données saisies en français aujourd'hui)
+- [ ] **Newsletter** : le code est prêt (inscription, confirmation, désinscription) ; il s'active tout seul au prochain déploiement quand un domaine est vérifié chez Resend. Reste à prévoir l'envoi des numéros.
 
 ## 5. Décisions du propriétaire (à ne pas remettre en cause)
 
@@ -73,13 +70,23 @@
 
 ## 6. Qualité
 
-- Tests automatiques : **35 tests API** (dont push et HNet TV), 6 tests de l'application, régie vérifiée dans un navigateur ; avant :  **23 tests API** (dont push) ; vérifications navigateur (`e2e`, `roles`, `catalog`, `search`, `contact`, `pagination`) toutes passées (+ `seo` : 23 vérifications du HTML généré) et **347 vérifications navigateur** (ordinateur + mobile), tous passés au dernier changement
+- Tests automatiques : **35 tests API** (dont push et HNet TV), 6 tests de l'application, régie vérifiée dans un navigateur ; vérifications navigateur (`e2e`, `roles`, `catalog`, `search`, `contact`, `pagination`) toutes passées (+ `seo` : 23 vérifications du HTML généré) et **434 vérifications navigateur** (ordinateur + mobile), tous passés au dernier changement
 - La construction du site échoue si une phrase de l'interface n'a pas de traduction anglaise
-- Base de production : migrations **0001 à 0011** appliquées ; branches de secours Neon conservées avant les migrations 0006 et 0007
+- Base de production : migrations **0001 à 0012** appliquées ; branches de secours Neon conservées avant les migrations 0006 et 0007
 
 ## 7. Journal des modifications (le plus récent en haut)
 
 - **23 déc. 2026 — HNet TV.** Migration 0012 (tables `tv_*`, permission `tv.manage`, chaîne « HNet TV » vide), API `/api/tv`, régie dans `/admin`, application Flutter `tv/app`, serveur de direct facultatif pour OBS. APK non compilé.
+
+- **23 déc. 2026 — Application** : interrupteur « Verrouillage de l'application » dans « Mon compte » (visible seulement dans l'app Android) ; APK désormais compilée dans la session Claude. Mise à jour `sanitize-html` non fusionnée : tous les aperçus Vercel échouent, elle ne peut pas y être validée.
+
+- **23 déc. 2026 — Newsletter préparée** : pages de confirmation et de désinscription (FR/EN) ; formulaire masqué tant qu'aucun domaine d'envoi n'est vérifié.
+
+- **23 déc. 2026 — Champs anglais** pour les fiches d'équipe, les partenaires et les offres d'emploi (facultatifs dans `/admin` ; vide = texte français). Migration 0011 (ajout de colonnes), appliquée après une branche de secours Neon.
+
+- **23 déc. 2026 — Adresses anglaises des rubriques** : `/en/politics`, `/en/world`, `/en/economy`, `/en/health` (les anciennes adresses redirigent).
+
+- **23 déc. 2026 — Style des pages Recherche, Équipe, Carrières.** Feuille `assets/pages.css` (couleurs et polices du site) : champ de recherche mis en avant, vignettes des résultats avec la photo de l'article, cartes d'équipe avec photo ou initiale, offres avec étiquettes et bouton « Postuler ». Vérifié sur mobile et ordinateur, sans erreur CSP.
 
 - **23 déc. 2026 — Sécurité en production.** Fusion de `security-hardening` dans `main` (CSP et anti-clickjacking sur le site public, `security.txt`, journal de sécurité, assainissement HTML renforcé, `/api/health` réduit, détecteur de secrets). Tests : 29 API, 404 vérifications navigateur.
 

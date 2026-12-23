@@ -144,5 +144,47 @@
       "path": "/api/scheduled",
       "schedule": "0 5 * * *"
     }
+  ],
+  "redirects": [
+    {
+      "source": "/en/politique",
+      "destination": "/en/politics",
+      "permanent": true
+    },
+    {
+      "source": "/en/politique/:path*",
+      "destination": "/en/politics/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/en/monde",
+      "destination": "/en/world",
+      "permanent": true
+    },
+    {
+      "source": "/en/monde/:path*",
+      "destination": "/en/world/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/en/economie",
+      "destination": "/en/economy",
+      "permanent": true
+    },
+    {
+      "source": "/en/economie/:path*",
+      "destination": "/en/economy/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/en/sante",
+      "destination": "/en/health",
+      "permanent": true
+    },
+    {
+      "source": "/en/sante/:path*",
+      "destination": "/en/health/:path*",
+      "permanent": true
+    }
   ]
 }

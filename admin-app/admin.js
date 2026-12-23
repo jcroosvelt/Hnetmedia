@@ -1622,18 +1622,20 @@
         fields: function (a) {
           return [{ name: "name", label: "Nom", required: true, max: 100, value: a ? a.name : "" },
             { name: "role", label: "Fonction (ex. Reporter)", max: 120, value: a ? a.role || "" : "" },
-            { name: "bio", label: "Présentation", type: "textarea", max: 1500, value: a ? a.bio || "" : "" }]
+            { name: "bio", label: "Présentation", type: "textarea", max: 1500, value: a ? a.bio || "" : "" },
+            { name: "roleEn", label: "Fonction (anglais, facultatif)", max: 120, value: a ? a.roleEn || "" : "" },
+            { name: "bioEn", label: "Présentation (anglais, facultatif)", type: "textarea", max: 1500, value: a ? a.bioEn || "" : "" }]
             .concat(SOC.map(function (c) { return { name: c[0], label: "Lien " + c[1] + " (https://…, facultatif)", type: "url", max: 300, value: a && a.social ? a.social[c[0]] || "" : "" }; }));
         },
         body: function (v, a) {
           var social = {}; SOC.forEach(function (c) { if (v[c[0]]) social[c[0]] = v[c[0]]; });
-          return { name: v.name, role: v.role, bio: v.bio, social: social, photo: a ? a.photo || "" : "" };
+          return { name: v.name, role: v.role, bio: v.bio, roleEn: v.roleEn, bioEn: v.bioEn, social: social, photo: a ? a.photo || "" : "" };
         },
         extra: function (a, reload) {
           return [h("button", { type: "button", class: "hn-btn hn-btn-ghost hn-btn-sm", text: a.photo ? "Changer la photo" : "Photo", onclick: function () {
             pickImage(a.photo ? { src: a.photo, alt: a.name, caption: "", credit: "" } : null, { title: "Photo de " + a.name }).then(function (v) {
               if (!v) return;
-              api("PUT", "team/" + a.id, { name: a.name, role: a.role, bio: a.bio, social: a.social || {}, photo: v.src })
+              api("PUT", "team/" + a.id, { name: a.name, role: a.role, bio: a.bio, roleEn: a.roleEn, bioEn: a.bioEn, social: a.social || {}, photo: v.src })
                 .then(function () { toast("Photo enregistrée."); reload(); }).catch(function (x) { toast(x.message, true); });
             });
           } })];
@@ -1675,11 +1677,12 @@
           return [{ name: "name", label: "Nom", required: true, max: 120, value: p ? p.name : "" },
             { name: "url", label: "Site web (https://…, facultatif)", type: "url", max: 500, value: p ? p.url || "" : "" },
             { name: "description", label: "Description (facultatif)", type: "textarea", max: 500, value: p ? p.description || "" : "" },
+            { name: "descriptionEn", label: "Description (anglais, facultatif)", type: "textarea", max: 500, value: p ? p.descriptionEn || "" : "" },
             { name: "kind", label: "Type", type: "select", value: p ? p.kind : "partenaire", options: KINDS },
             { name: "active", label: "Afficher sur le site ?", type: "select", value: !p || p.active ? "1" : "0", options: YESNO },
             { name: "position", label: "Ordre d'affichage (0 = en premier)", type: "number", min: 0, value: p ? String(p.position) : "0" }];
         },
-        body: function (v) { return { name: v.name, url: v.url, description: v.description, kind: v.kind, active: v.active === "1", position: v.position }; },
+        body: function (v) { return { name: v.name, url: v.url, description: v.description, descriptionEn: v.descriptionEn, kind: v.kind, active: v.active === "1", position: v.position }; },
         removeMsg: function (p) { return "Supprimer le partenaire « " + p.name + " » ?"; },
       });
     });
@@ -1699,12 +1702,16 @@
             { name: "contract", label: "Contrat (ex. CDD, pigiste)", max: 60, value: j ? j.contract || "" : "" },
             { name: "location", label: "Lieu", max: 100, value: j ? j.location || "" : "" },
             { name: "description", label: "Description du poste", type: "textarea", required: true, max: 4000, value: j ? j.description || "" : "" },
+            { name: "titleEn", label: "Intitulé (anglais, facultatif)", max: 150, value: j ? j.titleEn || "" : "" },
+            { name: "contractEn", label: "Contrat (anglais)", max: 60, value: j ? j.contractEn || "" : "" },
+            { name: "locationEn", label: "Lieu (anglais)", max: 100, value: j ? j.locationEn || "" : "" },
+            { name: "descriptionEn", label: "Description (anglais)", type: "textarea", max: 4000, value: j ? j.descriptionEn || "" : "" },
             { name: "applyEmail", label: "E-mail de candidature", type: "email", max: 254, value: j ? j.applyEmail || "" : "" },
             { name: "applyUrl", label: "ou lien de candidature (https://…)", type: "url", max: 500, value: j ? j.applyUrl || "" : "" },
             { name: "closesAt", label: "Date limite (facultatif)", type: "date", value: j && j.closesAt ? String(j.closesAt).slice(0, 10) : "" },
             { name: "status", label: "Statut", type: "select", value: j ? j.status : "brouillon", options: ST }];
         },
-        body: function (v) { return { title: v.title, contract: v.contract, location: v.location, description: v.description, applyEmail: v.applyEmail, applyUrl: v.applyUrl, closesAt: v.closesAt ? v.closesAt + "T23:59:59Z" : "", status: v.status }; },
+        body: function (v) { return { title: v.title, contract: v.contract, location: v.location, description: v.description, titleEn: v.titleEn, contractEn: v.contractEn, locationEn: v.locationEn, descriptionEn: v.descriptionEn, applyEmail: v.applyEmail, applyUrl: v.applyUrl, closesAt: v.closesAt ? v.closesAt + "T23:59:59Z" : "", status: v.status }; },
         removeMsg: function (j) { return "Supprimer l'offre « " + j.title + " » ?"; },
       });
     });
@@ -1911,6 +1918,30 @@
     });
   }
 
+  /* ───────── Verrouillage de l'application Android ─────────
+     L'appli donne son état (window.__appLock) et exécute « lock:on|off » après vérification de l'empreinte.
+     Dans un navigateur, rien n'est affiché. */
+  var lockView = null;
+  function showLock(card) {
+    lockView = card;
+    drawLock();
+    try { if (window.AppBridge) window.AppBridge.postMessage("lock:status"); } catch (e) { /* hors appli */ }
+  }
+  function drawLock() {
+    var st = window.__appLock;
+    if (!lockView || !window.AppBridge || !st || !st.supported) return;
+    clear(lockView);
+    lockView.hidden = false;
+    lockView.appendChild(h("h2", { text: "Verrouillage de l'application" }));
+    lockView.appendChild(h("p", { class: "hn-hint", text: st.enabled
+      ? "Activé : votre empreinte (ou le code du téléphone) est demandée à l'ouverture et après 3 minutes hors de l'application."
+      : "Désactivé. Protège l'administration si quelqu'un prend votre téléphone." }));
+    lockView.appendChild(h("button", { type: "button", class: "hn-btn " + (st.enabled ? "hn-btn-ghost" : "hn-btn-primary"),
+      text: st.enabled ? "Désactiver le verrouillage" : "Activer le verrouillage",
+      onclick: function () { window.AppBridge.postMessage(st.enabled ? "lock:off" : "lock:on"); } }));
+  }
+  window.onAppLock = function (st) { window.__appLock = st; drawLock(); };
+
   /* ───────── Mon compte ───────── */
   function renderAccount(view) {
     var err = h("div", { class: "hn-alert", hidden: true, role: "alert" });
@@ -1934,6 +1965,9 @@
     view.appendChild(heading("Mon compte", S.user.name + " · " + S.user.email + " · " + (ROLES[S.user.role] || S.user.role)));
     view.appendChild(h("div", { class: "hn-card", style: "max-width:520px" }, h("h2", { text: "Mot de passe" }), form,
       h("p", { class: "hn-hint", text: "Après un changement, vos autres sessions sont déconnectées." })));
+    var lockCard = h("div", { class: "hn-card", style: "max-width:520px", hidden: true });
+    view.appendChild(lockCard);
+    showLock(lockCard);
     return Promise.resolve();
   }
 

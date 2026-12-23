@@ -19,6 +19,9 @@ const path = require("path");
 require("./server/env")(); // charge .env.local en local (sans effet sur Vercel)
 const { loadContent } = require("./server/content");
 const { jsonForHtml } = require("./server/html");
+const { enPath } = require("./server/catslugs");
+const email = require("./server/email");
+const { NEWSLETTER_CONSENT } = require("./server/site");
 
 const ROOT = __dirname;
 const PAGES_DIR = path.join(ROOT, "pages");
@@ -33,7 +36,7 @@ function ensureDir(p) {
   fs.mkdirSync(p, { recursive: true });
 }
 function writeFile(relPath, content) {
-  const full = path.join(DIST_DIR, LANG === "en" && !/^(robots\.txt|sitemap\.xml)$/.test(relPath) ? path.join("en", relPath) : relPath);
+  const full = path.join(DIST_DIR, LANG === "en" && !/^(robots\.txt|sitemap\.xml)$/.test(relPath) ? path.join("en", enPath(relPath)) : relPath);
   ensureDir(path.dirname(full));
   fs.writeFileSync(full, content, "utf8");
 }
@@ -105,7 +108,7 @@ function langSetting(key) {
 }
 // URLs publiques : toujours « propres » (sans .html), préfixées par la langue, absolues pour canonical / sitemap / RSS.
 const cleanPath = (p) => String(p).replace(/\/index\.html$/, "/").replace(/\.html(?=$|[#?])/, "") || "/";
-const pub = (p, lang) => { const pre = (lang || LANG) === "en" ? "/en" : ""; const c = cleanPath(p); return BASE_URL + (c === "/" ? (pre || "/") : pre + c); };
+const pub = (p, lang) => { const en = (lang || LANG) === "en"; const pre = en ? "/en" : ""; const c = en ? enPath(cleanPath(p)) : cleanPath(p); return BASE_URL + (c === "/" ? (pre || "/") : pre + c); };
 
 /* Adresse publique du site (canonical, sitemap, RSS, JSON-LD, aperçus de partage).
    La variable SITE_URL (Vercel) prime : au jour de l'achat du domaine, il suffit de la changer.
@@ -122,6 +125,9 @@ function siteBase(cfg) {
 let settings, categories, authors, allArticles, catBySlug, authorById, publishedArticles, BASE_URL, socLinks;
 let headerHtml, footerHtml, orgLd, websiteLd;
 const NOW = new Date();
+
+// Champ éditorial d'une fiche : version anglaise si elle est saisie, sinon le texte français.
+const tr = (o, key) => (LANG === "en" && o[key + "En"]) || o[key] || "";
 
 // Appelée une fois : contenu commun aux deux langues.
 function init(content) {
@@ -175,13 +181,24 @@ function prepareLang(lang) {
   /* ── PARTIELS ── */
   const tr = (html) => html.replace(/\{\{([^}]+)\}\}/g, (m, k) => T(k));
   const nav = [`<a class="nav-link" data-route="home" href="/">${T("Accueil")}</a>`]
-    .concat(categories.map((c) => `<a class="nav-link" data-route="${c.slug}" href="/${c.slug}">${escAttr(catLabel(c))}</a>`)).join("\n      ");
+    .concat(categories.map((c) => `<a class="nav-link" data-route="${LANG === "en" ? enPath(c.slug) : c.slug}" href="/${c.slug}">${escAttr(catLabel(c))}</a>`)).join("\n      ");
   headerHtml = tr(readFile(path.join(PARTIALS_DIR, "header.html"))).replace("<!--NAV-->", () => nav);
   const footText = lang === "en" ? settings.footerTextEn : settings.footerText;
   footerHtml = tr(readFile(path.join(PARTIALS_DIR, "footer.html")))
     .replace("<!--FT_CATS-->", () => categories.map((c) => `<li><a href="/${c.slug}">${escAttr(catLabel(c))}</a></li>`).join("\n        "))
     .replace("<!--SOCIAL-->", () => socLinks.html);
   // Texte du pied de page : réglage facultatif (/admin › Réglages), sinon le texte d'origine du partiel.
+  if (email.canSendToPublic()) {
+    // Domaine d'envoi vérifié chez Resend : le formulaire devient réel (sinon il reste masqué et l'API refuse).
+    footerHtml = footerHtml.replace(/<h2 class="nl-title">[\s\S]*?<\/form>/, () => `<h2 class="nl-title">${T("Notre newsletter")}</h2>
+    <p class="nl-sub">${T("Recevez l'actualité de HNet Media par e-mail.")}</p>
+    <form class="nl-form" id="newsletterForm" data-endpoint="/api/newsletter/subscribe">
+      <input class="nl-email" type="email" id="nlEmail" name="email" placeholder="${T("votre@email.com")}" required>
+      <input type="text" name="hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px">
+      <button class="nl-submit" type="submit">${T("S'abonner")}</button>
+    </form>
+    <p class="nl-sub" style="font-size:12px;margin-top:10px">${T(NEWSLETTER_CONSENT)}</p>`);
+  }
   if (footText) footerHtml = footerHtml.replace(/<p class="ft-desc">[\s\S]*?<\/p>/, () => `<p class="ft-desc">${escAttr(footText)}</p>`);
 
   // Bandeau « urgent » : uniquement s'il existe de vraies alertes (sinon aucun bandeau, jamais de message de remplissage).
@@ -223,8 +240,9 @@ const ASSET_RE = /^\/(assets|media|api|admin)\/|^\/(favicon|icon-|apple-touch|si
 function localize(html) {
   return html.replace(/(href|action)="(\/[^"]*)"/g, (m, attr, u) => {
     if (u.startsWith("//") || ASSET_RE.test(u)) return m;
-    const clean = u.replace(/\/index\.html(?=$|[#?])/, "/").replace(/\.html(?=$|[#?])/, "");
+    let clean = u.replace(/\/index\.html(?=$|[#?])/, "/").replace(/\.html(?=$|[#?])/, "");
     if (LANG !== "en") return `${attr}="${clean}"`;
+    clean = enPath(clean);
     return `${attr}="${clean === "/" ? "/en" : "/en" + (clean.startsWith("/#") || clean.startsWith("/?") ? clean.slice(1) : clean)}"`;
   });
 }
@@ -279,7 +297,7 @@ function wrapPage({ title, description, canonicalPath, ogImage, ogImageInfo, ogT
     : "";
   // Sélecteur de langue : vrai lien vers la même page dans l'autre langue, sinon vers l'accueil de cette langue.
   const langSw = `<div class="lang-sw" role="group" aria-label="${T("Langue")}">${["fr", "en"].map((l) => {
-    const target = has[l] ? (l === "en" ? (here === "/" ? "/en" : "/en" + here) : here) : (l === "en" ? "/en" : "/");
+    const target = has[l] ? (l === "en" ? (here === "/" ? "/en" : "/en" + enPath(here)) : here) : (l === "en" ? "/en" : "/");
     return `<a class="lang-btn${l === LANG ? " active" : ""}" href="${target}" hreflang="${l}" lang="${l}"${l === LANG ? ' aria-current="true"' : ""}>${l.toUpperCase()}</a>`;
   }).join("")}</div>`;
   const jsonLd = structuredData.map((obj) => `<script type="application/ld+json">${jsonForHtml(obj)}</script>`).join("\n");
@@ -754,8 +772,8 @@ function buildAuthorPages() {
         ${photo}
         <div>
           <div class="author-name" style="font-size:20px">${escAttr(author.name)}</div>
-          <div class="author-role">${escAttr(author.role || "")}</div>
-          <p class="author-bio">${escAttr(author.bio || "")}</p>
+          <div class="author-role">${escAttr(tr(author, "role"))}</div>
+          <p class="author-bio">${escAttr(tr(author, "bio"))}</p>
           ${social ? `<div class="ft-social" style="margin-top:10px">${social}</div>` : ""}
         </div>
       </div>
@@ -763,8 +781,8 @@ function buildAuthorPages() {
       ${grid}
     </div></main>`,
       title: (page) => `${author.name}${page > 1 ? ` — ${T("page {n}", { n: page })}` : ""} — ${settings.siteName}`,
-      description: () => author.bio || T("Articles de {name} sur {site}.", { name: author.name, site: settings.siteName }),
-      structuredData: () => [{ "@context": "https://schema.org", "@type": "Person", name: author.name, description: author.bio, jobTitle: author.role }],
+      description: () => tr(author, "bio") || T("Articles de {name} sur {site}.", { name: author.name, site: settings.siteName }),
+      structuredData: () => [{ "@context": "https://schema.org", "@type": "Person", name: author.name, description: tr(author, "bio") || undefined, jobTitle: tr(author, "role") || undefined }],
     });
   });
 }
@@ -810,14 +828,17 @@ const STATIC_PAGES = {
   "cookies.html": { title: "Politique relative aux cookies", description: "Politique relative aux cookies de HNet Media." },
   "plan-du-site.html": { title: "Plan du site", description: "Toutes les pages du site HNet Media." },
   "recherche.html": { title: "Recherche", description: "Recherchez un article sur HNet Media." },
+  "newsletter-confirmation.html": { title: "Confirmer mon inscription", description: "Confirmation de l'inscription à la newsletter de HNet Media.", private: true },
+  "newsletter-desinscription.html": { title: "Me désinscrire", description: "Désinscription de la newsletter de HNet Media.", private: true },
 };
 
 function injectDynamicBlocks(html, filename) {
   if (filename === "equipe.html") {
     const teamHtml = authors.length
-      ? `<div class="static-grid">${authors.map((a) => `
-          <a class="static-card" href="/auteur/${a.id}.html" style="text-decoration:none">
-            <strong>${escAttr(a.name)}</strong><span>${escAttr(a.role || "")}</span>
+      ? `<div class="static-grid team-grid">${authors.map((a) => `
+          <a class="static-card team-card" href="/auteur/${a.id}.html">
+            ${a.photo ? `<img class="team-photo" src="${escAttr(a.photo)}" alt="" width="84" height="84" loading="lazy">` : `<span class="team-photo team-initial" aria-hidden="true">${escAttr(a.name.charAt(0))}</span>`}
+            <strong>${escAttr(a.name)}</strong>${tr(a, "role") ? `<span class="team-role">${escAttr(tr(a, "role"))}</span>` : ""}${tr(a, "bio") ? `<span class="team-bio">${escAttr(tr(a, "bio"))}</span>` : ""}
           </a>`).join("")}</div>`
       : emptyState("👥", T("Fiches de l'équipe à venir"), T("Les profils des journalistes s'afficheront ici dès qu'ils seront ajoutés."));
     html = html.replace('<div id="teamList"><!--TEAM--></div>', () => `<div id="teamList">${teamHtml}</div>`);
@@ -846,7 +867,7 @@ function injectDynamicBlocks(html, filename) {
   }
   if (filename === "partenaires.html" && settings.partners && settings.partners.length) {
     const partnersHtml = `<div class="static-grid">${settings.partners.map((p) => {
-      const inner = `<strong>${escAttr(p.name)}</strong><span>${escAttr(p.description || "")}</span>`;
+      const inner = `<strong>${escAttr(p.name)}</strong><span>${escAttr(tr(p, "description"))}</span>`;
       return /^https?:\/\//.test(p.link || "")
         ? `<a class="static-card" href="${escAttr(p.link)}" target="_blank" rel="noopener">${inner}</a>`
         : `<div class="static-card">${inner}</div>`;
@@ -855,13 +876,13 @@ function injectDynamicBlocks(html, filename) {
   }
   if (filename === "carrieres.html" && settings.jobs && settings.jobs.length) {
     const apply = T("Postuler");
-    const jobsHtml = `<div class="static-grid">${settings.jobs.map((j) => {
-      const meta = [j.contractType, j.location].filter(Boolean).map(escAttr).join(" · ");
-      const desc = escAttr(j.description || "").replace(/\n/g, "<br>");
+    const jobsHtml = `<div class="static-grid job-grid">${settings.jobs.map((j) => {
+      const chips = [tr(j, "contractType"), tr(j, "location")].filter(Boolean).map((x) => `<span class="job-chip">${escAttr(x)}</span>`).join("");
+      const desc = escAttr(tr(j, "description")).replace(/\n/g, "<br>");
       const how = /^https:\/\//.test(j.applyUrl || "")
-        ? `<a href="${escAttr(j.applyUrl)}" target="_blank" rel="noopener" style="color:var(--orange);font-weight:600">${apply}</a>`
-        : (j.applyEmail ? `<a href="mailto:${escAttr(j.applyEmail)}" style="color:var(--orange);font-weight:600">${apply} : ${escAttr(j.applyEmail)}</a>` : "");
-      return `<div class="static-card"><strong>${escAttr(j.title)}</strong>${meta ? `<span>${meta}</span>` : ""}<span>${desc}</span>${how ? `<span>${how}</span>` : ""}</div>`;
+        ? `<a class="page-btn" href="${escAttr(j.applyUrl)}" target="_blank" rel="noopener">${apply}</a>`
+        : (j.applyEmail ? `<a class="page-btn" href="mailto:${escAttr(j.applyEmail)}">${apply}</a><span class="job-mail">${escAttr(j.applyEmail)}</span>` : "");
+      return `<div class="static-card job-card">${chips ? `<div class="job-chips">${chips}</div>` : ""}<strong>${escAttr(tr(j, "title"))}</strong><span class="job-desc">${desc}</span>${how ? `<div class="job-apply">${how}</div>` : ""}</div>`;
     }).join("")}</div>`;
     html = html.replace(/<div id="jobsList">[\s\S]*?<\/div>\s*<\/div>/, () => `<div id="jobsList">${jobsHtml}</div></div>`);
   }
@@ -892,6 +913,8 @@ function buildStaticPages() {
       description,
       canonicalPath: `/${filename}`,
       noindexFollow: filename === "recherche.html",
+      noindex: Boolean(meta.private),
+      extraHead: meta.private || ["recherche.html", "equipe.html", "carrieres.html"].includes(filename) ? '<link rel="stylesheet" href="/assets/pages.css">' : "",
       bodyHtml: `<main>${fragment}</main>`,
     }));
   });
@@ -924,6 +947,7 @@ function buildSearchIndex() {
       authorName: authorLabel(a),
       publishedAt: a.publishedAt,
       publishedLabel: formatDateFR(a.publishedAt),
+      image: (a.mainImage && a.mainImage.url) || "",
     };
   });
   writeFile("content/search-index.json", JSON.stringify(index));
@@ -952,7 +976,7 @@ function collectSitemap() {
     const n = Math.ceil(publishedArticles.filter((a) => (a.tags || []).includes(tg)).length / PER_PAGE);
     for (let i = 2; i <= n; i++) add(`/tag/${slugify(tg)}/page/${i}`, "0.3", "weekly", { solo: true });
   });
-  Object.keys(STATIC_PAGES).filter((f) => f !== "recherche.html").forEach((f) => add(`/${f}`, "0.4", "monthly"));
+  Object.keys(STATIC_PAGES).filter((f) => f !== "recherche.html" && !STATIC_PAGES[f].private).forEach((f) => add(`/${f}`, "0.4", "monthly"));
   publishedArticles.forEach((a) => add(`/article/${a.slug}`, "0.7", "monthly", { lastmod: a.updatedAt || a.publishedAt, alts: a.avail, image: a.mainImage && a.mainImage.url ? { loc: absUrl(a.mainImage.url), title: a.mainImage.alt || a.title } : null }));
 }
 

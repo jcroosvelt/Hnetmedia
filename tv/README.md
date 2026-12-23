@@ -1,0 +1,38 @@
+# HNet TV
+
+La télévision de HNet Media : une application native (Flutter) pour téléphone, tablette et Android TV (iOS préparé),
+pilotée depuis `/admin › HNet TV`.
+
+## Parties
+| Où | Quoi |
+|---|---|
+| `tv/app/` | application Flutter (`com.hnetmedia.tv`) |
+| `api/tv.js`, `server/tv.js`, `server/tv-engine.js` | API publique et moteur de diffusion |
+| `admin-app/tv.js`, `tv.css` | régie et programmation |
+| `db/migrations/0012_tv.sql` | tables `tv_*`, permission `tv.manage` (administrateur, rédacteur en chef) |
+| `tv/serveur-direct/` | serveur facultatif pour diffuser depuis OBS / régie sans YouTube |
+
+## Comment la chaîne décide ce qui passe
+1. **Régie** (« Prendre l'antenne ») ; 2. **grille** (si deux programmes se chevauchent, le dernier commencé l'emporte,
+puis le premier reprend) ; 3. **playlist de remplissage** en boucle ; 4. **mire**.
+Tout le monde est au même endroit de la vidéo. Les heures de la grille sont celles d'Haïti.
+La durée des vidéos YouTube / Facebook est saisie à la main (nécessaire à la programmation).
+
+## Essais
+```bash
+npm test                                  # dont test/tv.test.js (moteur + API)
+node test/browser/tv.js                   # régie dans un navigateur
+cd tv/app && flutter analyze && flutter test
+```
+Captures de l'application : voir l'en-tête de `tools/captures.js`.
+
+## APK (toujours demander au propriétaire avant)
+`tv/build-apk.sh` produit un APK **universel** (ARM 32 et 64 bits). Sans clé de signature
+(`HNET_KEYSTORE_PATH`), il est signé en « debug » : bon pour essayer, pas pour distribuer.
+
+## Limites connues
+- Aucun APK n'a encore été compilé ni essayé sur un appareil ou un téléviseur.
+- Les lecteurs YouTube et Facebook n'ont pas pu être essayés (hôtes inaccessibles ici) ; ils exigent une vidéo publique
+  et intégrable. YouTube garde son propre logo dans l'image.
+- Les rappels s'affichent quand l'application est ouverte (pas encore de notification hors de l'application).
+- Pas de téléversement de vidéos : on donne un lien (YouTube, Facebook, `.mp4`, `.m3u8`).

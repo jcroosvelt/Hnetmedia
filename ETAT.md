@@ -1,6 +1,6 @@
 # HNet Media — où en est-on ?
 
-> **Dernière mise à jour : 23 décembre 2026** · Dernier changement : audit de sécurité fusionné en production (CSP, journal de sécurité, assainissement renforcé). Avant : SEO et aperçus de liens (WhatsApp, Facebook, X, Telegram, LinkedIn) centralisés ; liens Android vérifiés (assetlinks.json).
+> **Dernière mise à jour : 23 décembre 2026** · Dernier changement : **HNet TV** — régie et programmation dans `/admin › HNet TV`, application native (téléphone et Android TV). APK pas encore compilé.
 > Ce fichier est mis à jour **après chaque modification** (règle du propriétaire, 11 nov. 2026).
 > Site en ligne : https://hnetmedia.vercel.app · Espace rédaction : `/admin` · Version anglaise : `/en`
 
@@ -8,6 +8,8 @@
 
 | Domaine | État | Détail |
 |---|---|---|
+| **HNet TV — régie** (`/admin › HNet TV`) | ✅ Code en ligne | Chaînes, bibliothèque (YouTube, Facebook, .m3u8, .mp4), playlists, grille répétée, prise d'antenne, flash info, bandeau. **Aucun contenu** : à saisir par la rédaction. Testé sur base locale et dans un navigateur |
+| **HNet TV — application** | ⚠️ Écrite et testée, **pas d'APK** | Flutter (`tv/app`), 6 tests, captures faites sur la copie web ; jamais lancée sur un téléphone ou un téléviseur ; lecteurs YouTube / Facebook non essayés |
 | Site public français | ✅ En ligne | Accueil, rubriques paginées, articles, auteurs, tags, pages fixes, recherche, RSS, plan du site |
 | **Version anglaise** (`/en`) | ✅ En ligne | Interface traduite ; un article n'y paraît que si sa traduction est **relue et validée par un humain** (jamais de traduction automatique) |
 | Contact | ✅ Actif | Message enregistré dans la base, lu dans `/admin › Messages` |
@@ -38,6 +40,10 @@
 
 ## 3. À faire par le propriétaire
 
+- [ ] **HNet TV** : ajouter de vraies vidéos et une playlist de remplissage dans `/admin › HNet TV`
+- [ ] **HNet TV** : dire quand compiler l'APK (puis l'essayer sur un téléphone et une Android TV)
+- [ ] (Facultatif) Direct sans YouTube : un serveur et un domaine (`tv/serveur-direct/`)
+
 - [ ] Écrire les premiers **vrais articles** (image, rubrique, signature) ; les traduire dans l'onglet *English* et cocher « relue et validée »
 - [ ] Compléter les **mentions légales** (directeur de la publication, hébergeur, immatriculation) dans Réglages
 - [ ] Renseigner les **réseaux sociaux** (liens https) dans Réglages
@@ -67,11 +73,13 @@
 
 ## 6. Qualité
 
-- Tests automatiques : **23 tests API** (dont push) ; vérifications navigateur (`e2e`, `roles`, `catalog`, `search`, `contact`, `pagination`) toutes passées (+ `seo` : 23 vérifications du HTML généré) et **347 vérifications navigateur** (ordinateur + mobile), tous passés au dernier changement
+- Tests automatiques : **35 tests API** (dont push et HNet TV), 6 tests de l'application, régie vérifiée dans un navigateur ; avant :  **23 tests API** (dont push) ; vérifications navigateur (`e2e`, `roles`, `catalog`, `search`, `contact`, `pagination`) toutes passées (+ `seo` : 23 vérifications du HTML généré) et **347 vérifications navigateur** (ordinateur + mobile), tous passés au dernier changement
 - La construction du site échoue si une phrase de l'interface n'a pas de traduction anglaise
-- Base de production : migrations **0001 à 0010** appliquées ; branches de secours Neon conservées avant les migrations 0006 et 0007
+- Base de production : migrations **0001 à 0011** appliquées ; branches de secours Neon conservées avant les migrations 0006 et 0007
 
 ## 7. Journal des modifications (le plus récent en haut)
+
+- **23 déc. 2026 — HNet TV.** Migration 0012 (tables `tv_*`, permission `tv.manage`, chaîne « HNet TV » vide), API `/api/tv`, régie dans `/admin`, application Flutter `tv/app`, serveur de direct facultatif pour OBS. APK non compilé.
 
 - **23 déc. 2026 — Sécurité en production.** Fusion de `security-hardening` dans `main` (CSP et anti-clickjacking sur le site public, `security.txt`, journal de sécurité, assainissement HTML renforcé, `/api/health` réduit, détecteur de secrets). Tests : 29 API, 404 vérifications navigateur.
 

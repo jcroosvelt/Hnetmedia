@@ -237,7 +237,7 @@ test("admin : installation, connexion, sessions, CSRF", async () => {
   r = await call("GET", "/api/admin/auth/session", { cookie: admin.cookie });
   assert.equal(r.status, 200);
   assert.equal(r.json.user.role, "administrateur");
-  assert.equal(r.json.permissions.length, 24);
+  assert.equal(r.json.permissions.length, 25);
 
   const newUser = { email: "chef@hnetmedia.com", name: "Chef", role: "redacteur_en_chef", password: "mot de passe du chef 2026" };
   assert.equal((await call("POST", "/api/admin/users", { body: newUser, cookie: admin.cookie })).status, 403, "sans jeton CSRF");

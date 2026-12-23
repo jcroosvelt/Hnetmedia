@@ -12,7 +12,7 @@ const MIME = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=u
 function start(dist, port = 0) {
   const routes = {
     "/api/contact": require("../api/contact"), "/api/newsletter": require("../api/newsletter"),
-    "/api/views": require("../api/views"), "/api/media": require("../api/media"), "/api/admin": require("../api/admin"), "/api/health": require("../api/health"),
+    "/api/views": require("../api/views"), "/api/media": require("../api/media"), "/api/admin": require("../api/admin"), "/api/health": require("../api/health"), "/api/tv": require("../api/tv"),
   };
   const server = http.createServer((req, res) => {
     const u = new URL(req.url, "http://x");

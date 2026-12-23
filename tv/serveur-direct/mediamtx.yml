@@ -1,0 +1,25 @@
+# Serveur de direct HNet TV (MediaMTX) : OBS / régie envoient en RTMP ou SRT, l'application lit en HLS.
+# Publier exige le mot de passe (variable MOT_DE_PASSE_REGIE) ; regarder est libre.
+logLevel: info
+rtsp: false
+webrtc: false
+rtmp: true
+rtmpAddress: :1935
+srt: true
+srtAddress: :8890
+hls: true
+hlsAddress: :8888
+hlsAllowOrigins: ['*']
+hlsVariant: mpegts          # compatible avec le plus grand nombre de téléphones et de téléviseurs
+hlsSegmentCount: 7
+hlsSegmentDuration: 2s
+authInternalUsers:
+  - user: any
+    permissions:
+      - action: read
+  - user: hnet
+    pass: a-definir          # remplacé par MTX_AUTHINTERNALUSERS_1_PASS (docker-compose.yml)
+    permissions:
+      - action: publish
+paths:
+  all_others:

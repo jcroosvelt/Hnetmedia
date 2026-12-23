@@ -63,6 +63,11 @@ Statuts d'article : `brouillon` | `programme` | `publie` | `archive`. Public = `
 Types : `information` | `opinion` | `tribune` | `editorial` | `analyse` (+ `sponsored`).
 Le schéma de référence est dans `db/migrations/`. Le brouillon-modèle `exemple-001` a été supprimé de la base de production (6 nov. 2026, à la demande du propriétaire).
 
+## HNet TV (application télé, demandée le 23 déc. 2026)
+- **Même flux de travail que JC TV** (dépôt `jcroosvelt/jc-tv`) : chaque modification poussée sur `main`, **captures d'écran à chaque travail livré**, et **toujours demander avant de compiler un APK** (universel 32 + 64 bits, compilé dans la session, livré dans le chat).
+- Détail : `tv/README.md`. App Flutter dans `tv/app/` (exclue du site par `.vercelignore`), API `api/tv.js` + `server/tv*.js`, régie `admin-app/tv.js`, migration 0012. Couleurs, polices et logo du site : aucune nouvelle couleur.
+- Aucune clé de diffusion (OBS, YouTube, Facebook) dans la base ni dans le dépôt. Aucun contenu de démonstration en production.
+
 ## E-mails (Resend) — état
 - Fournisseur : **Resend** (`server/email.js`). **Aucun nom de domaine acheté pour l'instant** : tant qu'aucun domaine n'est vérifié chez Resend, seuls sont possibles les envois **à l'équipe** depuis `onboarding@resend.dev` vers l'adresse du compte Resend (`isConfigured()` : alerte « nouveau message » via `CONTACT_NOTIFY_EMAIL`). Écrire à des **lecteurs** (confirmation de newsletter) exige un domaine vérifié (`canSendToPublic()`) : la newsletter répond « non activée » sinon.
 - **Contact : actif** (message enregistré dans Neon, lu dans `/admin › Messages`). Sans `RESEND_API_KEY`, personne n'est prévenu par e-mail : il faut ouvrir `/admin`.

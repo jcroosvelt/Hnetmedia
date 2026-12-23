@@ -5,3 +5,5 @@ admin-app/editor.src.js
 *.md
 .env.example
 .gitignore
+# Application mobile et serveur de direct : hors du site
+tv/

@@ -1,0 +1,40 @@
+/* HNet TV (régie) — mêmes variables, polices et couleurs que le site. */
+.tv-onair{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:start}
+.tv-screen{aspect-ratio:16/9;background:var(--navy);border-radius:var(--r-md);overflow:hidden}
+.tv-screen iframe,.tv-screen video{width:100%;height:100%;border:0;display:block}
+.tv-mire{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#fff;font-size:13px;text-align:center;padding:16px}
+.tv-mire img{max-width:45%;max-height:55%}
+.tv-info h2{margin:10px 0 4px}
+.tv-tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:5px 10px;border-radius:var(--r-sm);background:var(--navy);color:#fff}
+.tv-regie{background:var(--orange)}
+.tv-viewers{font-size:13px;font-weight:700;color:var(--navy);margin-top:10px}
+.tv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.tv-tile{border:1px solid var(--gray-lt);border-radius:var(--r-md);padding:10px;display:flex;flex-direction:column;gap:6px;background:var(--white);min-width:0}
+.tv-tile strong{color:var(--navy);font-size:13.5px;overflow-wrap:anywhere}
+.tv-tile small{color:var(--gray-dk);font-size:12px}
+.tv-thumb{aspect-ratio:16/9;background:var(--navy);border-radius:var(--r-sm);overflow:hidden;position:relative}
+.tv-thumb img{width:100%;height:100%;object-fit:cover}
+.tv-thumb img.logo{object-fit:contain;padding:18%}
+.tv-thumb span{position:absolute;right:6px;bottom:6px;background:var(--navy);color:#fff;font-size:11px;font-weight:700;padding:3px 7px;border-radius:var(--r-sm)}
+.tv-acts{display:flex;gap:6px;flex-wrap:wrap}
+.tv-list{list-style:none;margin:0;padding:0}
+.tv-list li{display:grid;grid-template-columns:104px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--gray-lt);font-size:13.5px}
+.tv-list li:first-child{border-top:0}
+.tv-list b{color:var(--navy);font-size:12.5px}
+.tv-list small{display:block;color:var(--gray-dk);font-size:12px}
+.tv-list li.tv-row-remplissage span{color:var(--gray-dk)}
+.tv-list li.tv-row-regie{box-shadow:inset 3px 0 0 var(--orange);padding-left:8px}
+.tv-strip{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:12px}
+.tv-strip button{border:1px solid var(--gray-lt);background:var(--white);border-radius:var(--r-sm);padding:8px 2px;color:var(--navy);min-height:52px}
+.tv-strip button small{display:block;font-size:11px;text-transform:capitalize}
+.tv-strip button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.tv-days{display:flex;flex-wrap:wrap;gap:4px 12px}
+.tv-days[hidden]{display:none}
+.tv-order{margin:12px 0 4px;padding-left:20px}
+.tv-order li{display:list-item;font-size:13.5px;padding:4px 0}
+.tv-order li span{display:inline-block;min-width:45%;margin-right:8px}
+.tv-order li button{margin-right:4px}
+@media (max-width:860px){
+  .tv-onair{grid-template-columns:1fr}
+  .tv-list li{grid-template-columns:1fr}
+}

@@ -293,6 +293,7 @@
     down: '<path d="M6 9l6 6 6-6"/>',
     ext: '<path d="M7 17L17 7M8 7h9v9"/>',
     pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+    tv: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 3l4 4 4-4"/>',
     globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
   };
   function ico(name, size) {
@@ -306,6 +307,7 @@
   function tabsFor() {
     var t = [];
     if (can("stats.read")) t.push(["#/tableau", "Tableau de bord", "grid", ""]);
+    if (can("tv.manage")) t.push(["#/tv", "HNet TV", "tv", "Antenne"]);
     if (can("article.create") || can("article.edit_own") || can("article.edit_any") || can("article.sponsor")) t.push(["#/articles", "Articles", "doc", "Contenu"]);
     if (can("media.upload")) t.push(["#/medias", "Médias", "image", "Contenu"]);
     if (can("author.manage")) t.push(["#/equipe", "Équipe", "person", "Contenu"]);
@@ -393,6 +395,9 @@
     else if (parts[0] === "pages" && parts[1] && parts[2] && can("settings.manage")) run = function () { return renderPageEdit(view, parts[1], parts[2]); };
     else if (parts[0] === "pages" && can("settings.manage")) run = function () { return renderPages(view); };
     else if (parts[0] === "reglages" && can("settings.manage")) run = function () { return renderSettings(view); };
+    else if (parts[0] === "tv" && can("tv.manage")) run = function () {
+      return window.HNetRegie.render(view, { h: h, clear: clear, api: api, dialog: openDialog, confirm: confirmBox, toast: toast, heading: heading, section: parts[1] || "regie", onLeave: function (fn) { cleanup = fn; } });
+    };
     else if (parts[0] === "comptes") run = function () { return renderUsers(view); };
     else if (parts[0] === "compte") run = function () { return renderAccount(view); };
     else { location.hash = tabsFor()[0][0]; return; }

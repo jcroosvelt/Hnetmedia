@@ -1,0 +1,21 @@
+name: HNet TV
+on:
+  push:
+    paths: ["tv/**", ".github/workflows/tv.yml"]
+permissions:
+  contents: read
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.3
+          channel: stable
+      - run: flutter pub get
+        working-directory: tv/app
+      - run: flutter analyze
+        working-directory: tv/app
+      - run: flutter test
+        working-directory: tv/app

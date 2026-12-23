@@ -1,0 +1,21 @@
+# Sur un petit serveur (VPS) avec un nom de domaine pointé dessus :
+#   DOMAINE=direct.exemple.com MOT_DE_PASSE_REGIE='…' docker compose up -d
+services:
+  mediamtx:
+    image: bluenviron/mediamtx:1.19.0
+    restart: unless-stopped
+    environment:
+      MTX_AUTHINTERNALUSERS_1_PASS: ${MOT_DE_PASSE_REGIE:?Définissez MOT_DE_PASSE_REGIE}
+    ports:
+      - "1935:1935"        # RTMP (OBS, régie)
+      - "8890:8890/udp"    # SRT (régie)
+    volumes:
+      - ./mediamtx.yml:/mediamtx.yml:ro
+  https:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    command: caddy reverse-proxy --from ${DOMAINE:?Définissez DOMAINE} --to mediamtx:8888
+    volumes: ["caddy:/data"]
+volumes:
+  caddy:

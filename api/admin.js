@@ -33,6 +33,8 @@
  *   GET|POST team, partners, jobs   PUT|DELETE team/:id, partners/:id, jobs/:id   GET|PUT settings
  * Commentaires : GET comments?status=&article=   PATCH comments/:id { status }   POST comments/:id/reply { body }   DELETE comments/:id  (comment.moderate)
  * Notifications push (appli Android) : POST|DELETE devices { token } — jeton FCM de l'appareil connecté
+ * HNet TV (tv.manage) : GET tv   POST|PUT|DELETE tv/{sources,playlists,channels,slots}[/:id]   POST|DELETE tv/ticker[/:id]
+ *   POST tv/channels/:id/air { sourceId, minutes? }   POST tv/channels/:id/alert { text, minutes? }   POST tv/slots/:id/skip { date }
  * Comptes
  *   GET users   POST users   PATCH users/:id
  * Toute requête qui modifie exige : session valide + en-tête X-CSRF-Token + Origin du site.
@@ -49,6 +51,7 @@ const { checkOrigin, safeEqual, clientIp, fingerprint } = require("../server/sec
 const { limit } = require("../server/ratelimit");
 const push = require("../server/push");
 const comments = require("../server/comments");
+const tv = require("../server/tv");
 
 const MAX_DEVICES_PER_USER = 10;
 
@@ -418,6 +421,36 @@ async function commentsRoute(req, res, parts) {
   throw new HttpError(404, "Route inconnue.");
 }
 
+/* ── HNet TV (chaînes, bibliothèque, grille, régie, bandeau) ── */
+async function tvRoute(req, res, parts) {
+  const s = await auth.requireAuth(req, "tv.manage");
+  const [, section, id, action] = parts;
+  const m = req.method;
+  if (!section && m === "GET") return send(res, 200, { ok: true, ...(await tv.state()) });
+  const mod = { sources: tv.sources, playlists: tv.playlists, channels: tv.channels, slots: tv.slots, ticker: tv.ticker }[section];
+  if (!mod || (id && !tv.UUID_RE.test(id))) throw new HttpError(404, "Route inconnue.");
+  const done = (status, out) => send(res, status, { ok: true, ...(out || {}) });
+  if (action) {
+    const fn = section === "channels" && (action === "air" || action === "alert") ? mod[action] : section === "slots" && action === "skip" ? mod.skip : null;
+    if (!fn || m !== "POST") throw new HttpError(404, "Route inconnue.");
+    await fn.call(mod, s, id, await readBody(req));
+    return done(200);
+  }
+  if (m === "POST" && !id) {
+    const body = await readBody(req);
+    if (section === "sources") return done(201, await mod.create(s, body));
+    if (section === "ticker") return done(201, await mod.add(s, body));
+    return done(201, await mod.save(s, null, body));
+  }
+  if (m === "PUT" && id && section !== "ticker") {
+    const body = await readBody(req);
+    if (section === "sources") { await mod.update(s, id, body); return done(200); }
+    return done(200, await mod.save(s, id, body));
+  }
+  if (m === "DELETE" && id) { await mod.remove(s, id); return done(200); }
+  throw new HttpError(405, "Méthode non autorisée.");
+}
+
 /* ── Appareils pour les notifications push (application Android) ── */
 async function devicesRoute(req, res) {
   const s = await auth.requireAuth(req);
@@ -457,6 +490,7 @@ const ROUTES = {
   settings: settingsRoute,
   pages: pagesRoute,
   categories: categoriesRoute,
+  tv: tvRoute,
 };
 
 module.exports = handler(["GET", "POST", "PUT", "PATCH", "DELETE"], async (req, res) => {

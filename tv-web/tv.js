@@ -123,7 +123,8 @@
 
   /* ───────── Affichage ───────── */
   function render() {
-    var c = now && now.current, s = c && c.source;
+    var s = now && now.current && now.current.source;
+    var c = s ? now.current : null; // mire : rien à l’antenne, donc ni horaire ni progression
     if (vod) play(vod, "vod|" + vod.id, false);
     else if (s) play(s, s.id + "|" + s.url + "|" + c.mediaStart, true);
     else { clearPlayer(); mire(now ? "Les programmes reprennent bientôt." : "Connexion à la chaîne…"); }
@@ -132,7 +133,7 @@
     show("pill", !vod && !!c);
     $("pill").textContent = live ? "● EN DIRECT" : c && c.origin === "remplissage" ? "REDIFFUSION" : "À L’ANTENNE";
     $("pill").className = "pill" + (live ? " live" : "");
-    $("title").textContent = vod ? vod.title : c ? c.title || "Programmes à venir" : "HNet TV";
+    $("title").textContent = vod ? vod.title : c ? c.title : "HNet TV";
     $("time").textContent = vod || !c ? "" : c.end ? hm(c.start) + " – " + hm(c.end) : "Depuis " + hm(c.start);
     $("desc").textContent = (vod || s || {}).description || "";
     show("back-live", !!vod);
@@ -153,7 +154,7 @@
   }
 
   function progress() {
-    var c = now && now.current;
+    var c = now && now.current && now.current.source ? now.current : null;
     show("bar", !vod && !!(c && c.end));
     if (!c || !c.end) return;
     var from = new Date(c.start).getTime(), to = new Date(c.end).getTime();

@@ -91,6 +91,11 @@ const ok = (c, m) => { console.log((c ? "  ✔ " : "  ✘ ") + m); if (!c) faile
     ok(!errs.length, "aucune erreur JavaScript ni blocage CSP " + errs.join(" | "));
     await ctx.close();
   }
+  console.log("\n=== aucun programme ===");
+  const vide = await (await browser.newContext({ baseURL: base })).newPage();
+  await vide.route("**/api/tv?r=now*", (r) => r.fulfill({ json: { serverTime: new Date().toISOString(), current: { title: null, origin: "mire", start: new Date().toISOString(), end: new Date(Date.now() + 1000).toISOString(), source: null }, next: [], ticker: [], alert: null } }));
+  await vide.goto("/tv"); await vide.waitForSelector("text=Les programmes reprennent bientôt.");
+  ok(await vide.isHidden("#pill") && await vide.isHidden("#bar") && !(await vide.textContent("#time")), "mire : ni « à l’antenne », ni horaire, ni progression");
   await browser.close(); server.close(); await require("../../server/db").getDb().end();
   console.log("Captures dans", SHOTS);
   process.exit(failed ? 1 : 0);

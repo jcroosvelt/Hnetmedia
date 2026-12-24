@@ -203,22 +203,14 @@ class TvScreen extends StatelessWidget {
   }
 }
 
-/// Le logo HNet Media (lettres blanches) reste inchangé : sur fond blanc, il est posé sur une pastille marine.
+/// Le logo HNet TV (sans « Media ») : lettres blanches, donc posé sur une pastille marine.
 class Brand extends StatelessWidget {
-  const Brand({super.key, this.height = 30, this.stacked = false});
+  const Brand({super.key, this.height = 30});
   final double height;
-  final bool stacked;
   @override
-  Widget build(BuildContext context) {
-    final children = [
-      Image.asset('assets/images/logo.png', height: height, semanticLabel: 'HNet'),
-      SizedBox(width: 6, height: stacked ? 2 : 0),
-      Text('TV', style: titleStyle(height * .7, color: C.orange)),
-    ];
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-      decoration: BoxDecoration(color: C.navy, borderRadius: BorderRadius.circular(14)),
-      child: stacked ? Column(mainAxisSize: MainAxisSize.min, children: children) : Row(mainAxisSize: MainAxisSize.min, children: children),
-    );
-  }
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        decoration: BoxDecoration(color: C.navy, borderRadius: BorderRadius.circular(14)),
+        child: Image.asset('assets/images/logo.png', height: height, semanticLabel: 'HNet TV'),
+      );
 }

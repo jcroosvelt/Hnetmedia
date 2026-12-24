@@ -169,7 +169,7 @@ class _ShellState extends State<Shell> {
       child: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(vertical: 14),
-          child: Column(children: [const Brand(height: 28, stacked: true), const SizedBox(height: 14), dock]),
+          child: Column(children: [const Brand(height: 20), const SizedBox(height: 14), dock]),
         ),
       ),
     );

@@ -1097,6 +1097,8 @@ function run() {
   // de l'éditeur (editor.src.js) n'est pas publié.
   copyDir(path.join(ROOT, "admin-app"), path.join(DIST_DIR, "admin"));
   fs.rmSync(path.join(DIST_DIR, "admin", "editor.src.js"), { force: true });
+  // HNet TV dans le navigateur (/tv) : page autonome, sans rien de généré.
+  copyDir(path.join(ROOT, "tv-web"), path.join(DIST_DIR, "tv"));
   // Seuls dist/content/search-index.json et dist/en/content/search-index.json (articles publics uniquement) sont
   // générés plus haut, pour la recherche. Aucun brouillon ni article programmé n'est lu.
   ["favicon.svg", "favicon.ico", "favicon-16.png", "favicon-32.png", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "og-default.png", "site.webmanifest"]

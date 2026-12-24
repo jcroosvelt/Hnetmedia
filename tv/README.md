@@ -7,6 +7,7 @@ pilotée depuis `/admin › HNet TV`.
 | Où | Quoi |
 |---|---|
 | `tv/app/` | application Flutter (`com.hnetmedia.tv`) |
+| `tv-web/` | page publique `/tv` : la chaîne dans le navigateur (téléviseurs connectés, iPhone, ordinateur) |
 | `api/tv.js`, `server/tv.js`, `server/tv-engine.js` | API publique et moteur de diffusion |
 | `admin-app/tv.js`, `tv.css` | régie et programmation |
 | `db/migrations/0012_tv.sql` | tables `tv_*`, permission `tv.manage` (administrateur, rédacteur en chef) |
@@ -22,10 +23,17 @@ puis le premier reprend) ; 3. **playlist de remplissage** en boucle ; 4. **mire*
 Tout le monde est au même endroit de la vidéo. Les heures de la grille sont celles d'Haïti.
 La durée des vidéos YouTube / Facebook est saisie à la main (nécessaire à la programmation).
 
+## Page `/tv` (navigateur)
+JavaScript ancien (vieux téléviseurs), sans dépendance sauf `hls.js` (`tv-web/vendor`, chargé seulement si le navigateur
+ne lit pas le HLS). La vidéo démarre seule ; si le navigateur refuse le son, elle démarre muette avec « Activer le son ».
+Sur téléviseur (reconnu à son nom) : plein écran d'office, haut/bas = chaînes, chiffres = numéro, Retour = page.
+Pas encore essayée sur un vrai téléviseur. Les appareils sans navigateur (Chromecast seul, Apple TV) ne sont pas couverts.
+
 ## Essais
 ```bash
 npm test                                  # dont test/tv.test.js (moteur + API)
 node test/browser/tv.js                   # régie dans un navigateur
+node test/browser/tvweb.js                # page /tv (ordinateur, mobile, téléviseur simulé)
 cd tv/app && flutter analyze && flutter test
 ```
 Captures de l'application : voir l'en-tête de `tools/captures.js`.

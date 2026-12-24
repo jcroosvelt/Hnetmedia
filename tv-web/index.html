@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HNet TV — La télévision en direct de HNet Media</title>
+<meta name="description" content="Regardez HNet TV en direct : la chaîne de HNet Media, sur téléphone, ordinateur et téléviseur connecté.">
+<meta name="theme-color" content="#FFFFFF">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="HNet TV">
+<link rel="canonical" href="/tv">
+<link rel="manifest" href="/tv/manifest.webmanifest">
+<link rel="icon" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Playfair+Display:wght@700&display=swap">
+<link rel="stylesheet" href="/tv/tv.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/" aria-label="HNet Media, accueil du site"><img src="/assets/logo.png" alt="HNet Media"><span>TV</span></a>
+  <nav class="dock" aria-label="HNet TV">
+    <button type="button" id="tab-live" class="on">Direct</button>
+    <button type="button" id="tab-replay">Replay</button>
+    <a href="/">Actus</a>
+  </nav>
+</header>
+
+<main>
+  <section class="main">
+    <div class="stage" id="stage">
+      <div class="inner">
+        <div id="player"></div>
+        <div class="mire" id="mire"><div class="brand"><img src="/assets/logo.png" alt=""><span>TV</span></div><p id="mire-text">Connexion à la chaîne…</p></div>
+        <img class="bug" id="bug" src="/assets/logo.png" alt="" hidden>
+        <button type="button" class="sound" id="sound" hidden>Activer le son</button>
+        <div class="flash" id="flash" hidden><b>FLASH</b> <span id="flash-text"></span></div>
+        <div class="ticker" id="ticker" hidden><b>INFO</b><div class="run"><span id="ticker-text"></span></div></div>
+        <div class="osd" id="osd" hidden><strong id="osd-number"></strong><div><small id="osd-channel"></small><span id="osd-title"></span></div></div>
+      </div>
+    </div>
+
+    <div id="infos">
+      <div class="channels" id="channels"></div>
+      <p class="pill" id="pill" hidden></p>
+      <h1 id="title">HNet TV</h1>
+      <p class="time" id="time"></p>
+      <div class="bar" id="bar" hidden><i id="bar-fill"></i></div>
+      <p class="desc" id="desc"></p>
+      <div class="actions">
+        <button type="button" class="primary" id="full">Plein écran</button>
+        <button type="button" id="back-live" hidden>Revenir au direct</button>
+      </div>
+    </div>
+  </section>
+
+  <aside id="next-box">
+    <h2>À suivre</h2>
+    <ul id="next"></ul>
+  </aside>
+
+  <section id="replay" hidden>
+    <h2>Replay</h2>
+    <div class="cards" id="cards"></div>
+  </section>
+</main>
+<noscript><p class="noscript">HNet TV a besoin de JavaScript pour diffuser la chaîne.</p></noscript>
+<script src="/tv/tv.js" defer></script>
+</body>
+</html>

@@ -1377,7 +1377,7 @@ test("sécurité : en-têtes de la page publique (CSP, anti-clickjacking) et de 
   const cfg = JSON.parse(require("node:fs").readFileSync(path.join(ROOT, "vercel.json"), "utf8"));
   const rule = (src) => cfg.headers.find((h) => h.source === src);
   const header = (src, key) => ((rule(src) || { headers: [] }).headers.find((x) => x.key === key) || {}).value || "";
-  const pub = "/((?!admin(?:/|$)).*)";
+  const pub = "/((?!admin(?:/|$)|tv(?:/|$)).*)";
   const csp = header(pub, "Content-Security-Policy");
   assert.ok(/script-src 'self'(;|$)/.test(csp) && !/script-src[^;]*unsafe/.test(csp), "public : aucun script inline ni eval");
   for (const d of ["object-src 'none'", "base-uri 'self'", "frame-ancestors 'self'", "form-action 'self'", "default-src 'self'"]) assert.ok(csp.includes(d), "public : " + d);

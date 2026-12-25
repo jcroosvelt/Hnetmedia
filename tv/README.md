@@ -47,7 +47,7 @@ Captures de l'application : voir l'en-tête de `tools/captures.js`.
 (`HNET_KEYSTORE_PATH`, `HNET_KEYSTORE_PASSWORD`, alias `hnettv`), il est signé en « debug » : bon pour essayer, pas pour distribuer.
 
 ## Limites connues
-- L'APK 1.0.0 n'a pas encore été essayé sur un appareil ou un téléviseur.
+- L'APK 1.0.1 n'a pas encore été essayé sur un appareil ou un téléviseur.
 - Les lecteurs YouTube et Facebook n'ont pas pu être essayés (hôtes inaccessibles ici) ; ils exigent une vidéo publique
   et intégrable. YouTube garde son propre logo dans l'image.
 - Les rappels s'affichent quand l'application est ouverte (pas encore de notification hors de l'application).

@@ -1,6 +1,6 @@
 # HNet Media — où en est-on ?
 
-> **Dernière mise à jour : 24 décembre 2026** · Dernier changement : **logo HNet TV sans « Media »** (page `/tv` et application ; l'APK 1.0.0 garde l'ancien). Avant : page publique `/tv`.
+> **Dernière mise à jour : 24 décembre 2026** · Dernier changement : **logo HNet TV sans « Media »** (page `/tv` et application ; inclus dans l'APK 1.0.1). Avant : page publique `/tv`.
 > Ce fichier est mis à jour **après chaque modification** (règle du propriétaire, 11 nov. 2026).
 > Site en ligne : https://hnetmedia.vercel.app · Espace rédaction : `/admin` · Version anglaise : `/en`
 
@@ -10,7 +10,7 @@
 |---|---|---|
 | **HNet TV — page `/tv`** | ⚠️ En ligne après déploiement, **pas encore essayée sur un vrai téléviseur** | Direct qui démarre seul (son à activer d'un appui : règle des navigateurs), plein écran d'office sur téléviseur, télécommande (haut/bas, numéros, Retour), Replay. Testée dans un navigateur (ordinateur, mobile, téléviseur simulé) |
 | **HNet TV — régie** (`/admin › HNet TV`) | ⚠️ Code et base en place, **pas encore vérifié sur le site en ligne** | Chaînes, bibliothèque (YouTube, Facebook, .m3u8, .mp4), playlists, grille répétée, prise d'antenne, flash info, bandeau. **Aucun contenu** : à saisir par la rédaction. Testé sur base locale et dans un navigateur |
-| **HNet TV — application** | ⚠️ **APK 1.0.0 compilé** (23 déc., universel 32 + 64 bits), pas encore essayé sur un appareil | Flutter (`tv/app`), fond blanc, menu « dock » (Direct, Replay, Actus, Réglages), s'ouvre toujours sur le direct ; 7 tests, captures faites sur la copie web ; jamais lancé sur un téléphone ou un téléviseur ; lecteurs YouTube / Facebook non essayés |
+| **HNet TV — application** | ⚠️ **APK 1.0.1 compilé** (25 déc., universel 32 + 64 bits), pas encore essayé sur un appareil | Flutter (`tv/app`), fond blanc, menu « dock » (Direct, Replay, Actus, Réglages), s'ouvre toujours sur le direct ; 7 tests, captures faites sur la copie web ; jamais lancé sur un téléphone ou un téléviseur ; lecteurs YouTube / Facebook non essayés |
 | Site public français | ✅ En ligne | Accueil, rubriques paginées, articles, auteurs, tags, pages fixes, recherche, RSS, plan du site |
 | **Version anglaise** (`/en`) | ✅ En ligne | Interface traduite ; un article n'y paraît que si sa traduction est **relue et validée par un humain** (jamais de traduction automatique) |
 | Contact | ✅ Actif | Message enregistré dans la base, lu dans `/admin › Messages` |
@@ -45,7 +45,7 @@
 
 - [ ] **HNet TV** : ouvrir `hnetmedia.vercel.app/tv` sur votre téléviseur (navigateur du téléviseur) et dire ce qui marche ou non
 - [ ] **HNet TV** : ajouter de vraies vidéos et une playlist de remplissage dans `/admin › HNet TV`
-- [ ] **HNet TV** : essayer l'APK 1.0.0 sur un téléphone et une Android TV ; garder la clé de signature (`hnet-tv-cle.zip`) en lieu sûr : sans elle, pas de mise à jour par-dessus
+- [ ] **HNet TV** : essayer l'APK 1.0.1 sur un téléphone et une Android TV ; garder la clé de signature (`hnet-tv-cle.zip`) en lieu sûr : sans elle, pas de mise à jour par-dessus
 - [ ] (Facultatif) Direct sans YouTube : un serveur et un domaine (`tv/serveur-direct/`)
 
 - [ ] Écrire les premiers **vrais articles** (image, rubrique, signature) ; les traduire dans l'onglet *English* et cocher « relue et validée »
@@ -80,7 +80,7 @@
 
 ## 7. Journal des modifications (le plus récent en haut)
 
-- **25 déc. 2026 — Version 1.0.1 de l'application** (nouveau logo) : compilation de l'APK demandée par le propriétaire.
+- **25 déc. 2026 — Version 1.0.1 de l'application** (nouveau logo) : APK compilé ici et livré (universel 32 + 64 bits, même clé de signature) ; pas encore essayé sur un appareil.
 
 - **24 déc. 2026 — Logo HNet TV.** « Media » retiré du logo de la chaîne (le logo du site ne change pas) ; page `/tv`, application et bannière Android TV mises à jour. APK à recompiler sur demande.
 

@@ -1,6 +1,6 @@
 # HNet Media — où en est-on ?
 
-> **Dernière mise à jour : 24 décembre 2026** · Dernier changement : **logo HNet TV sans « Media »** (page `/tv` et application ; inclus dans l'APK 1.0.1). Avant : page publique `/tv`.
+> **Dernière mise à jour : 25 décembre 2026** · Dernier changement : **logo HNet TV sans « Media »** (page `/tv` et application ; inclus dans l'APK 1.0.1). Avant : page publique `/tv`.
 > Ce fichier est mis à jour **après chaque modification** (règle du propriétaire, 11 nov. 2026).
 > Site en ligne : https://hnetmedia.vercel.app · Espace rédaction : `/admin` · Version anglaise : `/en`
 

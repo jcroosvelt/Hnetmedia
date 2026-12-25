@@ -80,6 +80,8 @@
 
 ## 7. Journal des modifications (le plus récent en haut)
 
+- **25 déc. 2026 — Version 1.0.1 de l'application** (nouveau logo) : compilation de l'APK demandée par le propriétaire.
+
 - **24 déc. 2026 — Logo HNet TV.** « Media » retiré du logo de la chaîne (le logo du site ne change pas) ; page `/tv`, application et bannière Android TV mises à jour. APK à recompiler sur demande.
 
 - **24 déc. 2026 — HNet TV sur tous les appareils.** Page publique `/tv` (dossier `tv-web/`, lecteur HLS `hls.js` 1.7.5 copié dans le dépôt), sa propre CSP dans `vercel.json`, test `test/browser/tvweb.js`.

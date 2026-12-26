@@ -10,6 +10,7 @@ const { plainText } = require("./sanitize");
 const { audit } = require("./auth");
 const { fingerprint } = require("./security");
 const engine = require("./tv-engine");
+const stream = require("./stream");
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -55,6 +56,7 @@ function parseSource(raw) {
     return { kind: "youtube", url: `https://www.youtube.com/watch?v=${id}`, youtubeId: id };
   }
   if (host === "facebook.com" || host === "fb.watch") return { kind: "facebook", url: u.toString(), youtubeId: null };
+  if (stream.WEBRTC_PLAY.test(u.toString())) return { kind: "hls", url: u.toString(), youtubeId: null }; // direct du téléphone
   if (/\.m3u8$/i.test(u.pathname)) return { kind: "hls", url: u.toString(), youtubeId: null };
   if (/\.(mp4|m4v|webm|mov)$/i.test(u.pathname)) return { kind: "mp4", url: u.toString(), youtubeId: null };
   throw new HttpError(400, "Lien non reconnu. Acceptés : YouTube, Facebook, flux .m3u8 (OBS / régie) ou fichier vidéo .mp4.");
@@ -79,6 +81,8 @@ async function loadAll() {
         array(SELECT to_char(d, 'YYYY-MM-DD') FROM unnest(skipped) d) AS skipped,
         extract(epoch FROM created_at)::float8 AS "createdAt" FROM tv_slots ORDER BY start_date, start_time`),
   ]);
+  // Le direct du téléphone est enregistré comme un flux ; les lecteurs, eux, doivent le reconnaître.
+  for (const s of sources) if (stream.WEBRTC_PLAY.test(s.url)) s.kind = "webrtc";
   const byId = new Map(sources.map((s) => [s.id, s]));
   const lists = new Map();
   for (const it of items) { if (!lists.has(it.pid)) lists.set(it.pid, []); lists.get(it.pid).push(byId.get(it.sid)); }
@@ -104,7 +108,8 @@ function program(seg) {
   return {
     title: seg.title, origin: seg.origin, slotId: seg.slotId || null, start: iso(seg.start),
     // Une régie sans heure de fin reste à l'antenne jusqu'à nouvel ordre.
-    end: seg.open ? null : iso(seg.end),
+    // Le direct du téléphone est prolongé toutes les 30 s : son heure de fin n'a pas de sens pour le public.
+    end: seg.open || (seg.origin === "regie" && s && s.kind === "webrtc") ? null : iso(seg.end),
     mediaStart: iso(seg.mediaStart),
     source: s ? { id: s.id, title: s.title, description: s.description, kind: s.kind, url: s.url, youtubeId: s.youtubeId,
       live: s.isLive, durationSec: s.durationSec, image: image(s), category: s.category } : null,
@@ -142,7 +147,8 @@ const publicApi = {
     const alert = ch.alertText && (!ch.alertUntil || new Date(ch.alertUntil).getTime() > at) ? ch.alertText : null;
     return {
       serverTime: iso(at), channel: { slug: ch.slug, number: ch.number, name: ch.name },
-      current: program(current), next: next.map(program), alert, ticker: await ticker(), viewers: await viewers(ch.id),
+      // Pendant un direct du téléphone, l'heure de fin est inconnue : on n'annonce pas la suite.
+      current: program(current), next: current && current.origin === "regie" && current.source.kind === "webrtc" ? [] : next.map(program), alert, ticker: await ticker(), viewers: await viewers(ch.id),
     };
   },
   async guide(slug, date) {
@@ -401,4 +407,64 @@ const tickerAdmin = {
   },
 };
 
-module.exports = { publicApi, state, sources, playlists, channels, slots, ticker: tickerAdmin, parseSource, UUID_RE };
+/* ═════════ DIRECT DEPUIS LE TÉLÉPHONE (Cloudflare Stream) ═════════
+ * Le téléphone envoie son image à Cloudflare (WebRTC) ; la chaîne passe en régie sur ce flux, pour
+ * 2 minutes prolongées tant que le téléphone donne signe de vie : s'il s'éteint, la grille reprend seule.
+ * Cloudflare n'enregistrant pas ces directs, le téléphone envoie ensuite son propre enregistrement.
+ */
+const AIR_MINUTES = 2;
+const VIDEO_UID = /^[a-f0-9]{32}$/;
+const live = {
+  status: () => ({ configured: stream.configured() }),
+  async start(s, b) {
+    const id = uuid(b.channelId, "Chaîne");
+    const db = getDb();
+    const ch = (await db.query("SELECT slug, name FROM tv_channels WHERE id = $1", [id]))[0];
+    if (!ch) throw new HttpError(404, "Chaîne introuvable.");
+    const title = text(b.title, 150, "Titre") || "En direct — " + ch.name;
+    const input = await stream.liveInput(ch.slug);
+    let source = (await db.query("SELECT id FROM tv_sources WHERE url = $1 LIMIT 1", [input.playbackUrl]))[0];
+    if (source) await db.query("UPDATE tv_sources SET title = $2, is_live = true, duration_sec = NULL WHERE id = $1", [source.id, title]);
+    else source = (await db.query("INSERT INTO tv_sources (title, kind, url, is_live, category) VALUES ($1, 'hls', $2, true, 'Direct') RETURNING id", [title, input.playbackUrl]))[0];
+    await audit(s.user.id, "tv.direct.preparation", "tv_channel", id);
+    return { publishUrl: input.publishUrl, sourceId: source.id };
+  },
+  /** Prolonge l'antenne ; « onAir: false » si la régie a mis autre chose entre-temps. */
+  async ping(s, b) {
+    const rows = await getDb().query("UPDATE tv_channels SET air_until = now() + make_interval(mins => $3::int) WHERE id = $1 AND air_source_id = $2 RETURNING id",
+      [uuid(b.channelId, "Chaîne"), uuid(b.sourceId, "Source"), AIR_MINUTES]);
+    return { onAir: rows.length > 0 };
+  },
+  /** Rend l'antenne seulement si elle est encore sur ce direct. */
+  async off(s, b) {
+    const id = uuid(b.channelId, "Chaîne");
+    await getDb().query("UPDATE tv_channels SET air_source_id = NULL, air_since = NULL, air_until = NULL WHERE id = $1 AND air_source_id = $2", [id, uuid(b.sourceId, "Source")]);
+    await audit(s.user.id, "tv.direct.fin", "tv_channel", id);
+  },
+  async upload(s, b) {
+    const bytes = Math.round(Number(b.bytes)), seconds = Math.ceil(Number(b.durationSec));
+    if (!(bytes > 0 && bytes <= 30e9)) throw new HttpError(400, "Enregistrement vide ou trop gros.");
+    if (!(seconds >= 1 && seconds <= 21600)) throw new HttpError(400, "Durée d'enregistrement invalide.");
+    return stream.createUpload(bytes, Math.min(21600, Math.ceil(seconds * 1.1) + 60), "HNet TV — " + (text(b.title, 150, "Titre") || "Direct"));
+  },
+  /** Ajoute l'enregistrement au Replay dès que Cloudflare a fini de le préparer. */
+  async publish(s, b) {
+    const uid = v.clean(b.uid);
+    if (!VIDEO_UID.test(uid)) throw new HttpError(400, "Vidéo inconnue.");
+    const title = text(b.title, 150, "Titre", true);
+    const video = await stream.video(uid);
+    if (video && video.status && video.status.state === "error") throw new HttpError(502, "Cloudflare n'a pas pu lire l'enregistrement.");
+    if (!video || !video.readyToStream || !video.playback || !(video.duration > 0)) return { ready: false };
+    const url = parseUrl(video.playback.hls).toString();
+    const db = getDb();
+    if (!(await db.query("SELECT 1 FROM tv_sources WHERE url = $1 LIMIT 1", [url])).length) {
+      const duration = Math.min(86400, Math.max(5, Math.round(video.duration)));
+      const rows = await db.query(`INSERT INTO tv_sources (title, kind, url, is_live, duration_sec, image_url, category, replay)
+        VALUES ($1, 'hls', $2, false, $3, $4, 'Direct', true) RETURNING id`, [title, url, duration, video.thumbnail ? parseUrl(video.thumbnail).toString() : null]);
+      await audit(s.user.id, "tv.direct.replay", "tv_source", rows[0].id);
+    }
+    return { ready: true };
+  },
+};
+
+module.exports = { publicApi, state, sources, playlists, channels, slots, ticker: tickerAdmin, live, parseSource, UUID_RE };

@@ -34,6 +34,7 @@
  * Commentaires : GET comments?status=&article=   PATCH comments/:id { status }   POST comments/:id/reply { body }   DELETE comments/:id  (comment.moderate)
  * Notifications push (appli Android) : POST|DELETE devices { token } — jeton FCM de l'appareil connecté
  * HNet TV (tv.manage) : GET tv   POST|PUT|DELETE tv/{sources,playlists,channels,slots}[/:id]   POST|DELETE tv/ticker[/:id]
+ *   Direct téléphone : GET tv/live   POST tv/live/{start,ping,off,upload,publish}
  *   POST tv/channels/:id/air { sourceId, minutes? }   POST tv/channels/:id/alert { text, minutes? }   POST tv/slots/:id/skip { date }
  * Comptes
  *   GET users   POST users   PATCH users/:id
@@ -427,6 +428,11 @@ async function tvRoute(req, res, parts) {
   const [, section, id, action] = parts;
   const m = req.method;
   if (!section && m === "GET") return send(res, 200, { ok: true, ...(await tv.state()) });
+  if (section === "live") {
+    if (m === "GET" && !id) return send(res, 200, { ok: true, ...tv.live.status() });
+    if (m !== "POST" || action || !["start", "ping", "off", "upload", "publish"].includes(id)) throw new HttpError(404, "Route inconnue.");
+    return send(res, 200, { ok: true, ...((await tv.live[id](s, await readBody(req))) || {}) });
+  }
   const mod = { sources: tv.sources, playlists: tv.playlists, channels: tv.channels, slots: tv.slots, ticker: tv.ticker }[section];
   if (!mod || (id && !tv.UUID_RE.test(id))) throw new HttpError(404, "Route inconnue.");
   const done = (status, out) => send(res, status, { ok: true, ...(out || {}) });

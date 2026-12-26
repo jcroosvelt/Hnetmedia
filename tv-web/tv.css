@@ -29,7 +29,8 @@ aside { width: 100%; padding: 8px 8px 0; }
 #player video { object-fit: contain; }
 .mire { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 16px; }
 .mire p { margin-top: 14px; color: #4B5563; }
-.bug { position: absolute; top: 3%; right: 2%; width: 13%; opacity: .85; pointer-events: none; }
+/* Pastille marine derrière le logo : ses lettres blanches restent lisibles sur les bandes claires (image en portrait). */
+.bug { position: absolute; top: 3%; right: 2%; width: 13%; padding: 6px 8px; background: #0A1F44; border-radius: 8px; box-sizing: border-box; opacity: .9; pointer-events: none; }
 .sound { position: absolute; top: 10px; left: 10px; background: #FF6B00; border-color: #FF6B00; color: #FFFFFF; }
 .ticker { position: absolute; left: 0; right: 0; bottom: 0; height: 30px; background: #FFFFFF; display: flex; overflow: hidden; }
 .ticker b { background: #FF6B00; color: #FFFFFF; padding: 0 12px; line-height: 30px; font-size: 12px; position: relative; z-index: 1; }

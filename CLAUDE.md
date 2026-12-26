@@ -70,6 +70,7 @@ Le schéma de référence est dans `db/migrations/`. Le brouillon-modèle `exemp
 - **Même flux de travail que JC TV** (dépôt `jcroosvelt/jc-tv`) : chaque modification poussée sur `main`, **captures d'écran à chaque travail livré**, et **toujours demander avant de compiler un APK** (universel 32 + 64 bits, compilé dans la session, livré dans le chat).
 - Page publique `/tv` (dossier `tv-web/`, copié dans `dist/tv`) : la chaîne dans le navigateur, pour les téléviseurs connectés et les autres appareils ; JavaScript ancien, CSP propre dans `vercel.json`.
 - Logo de la chaîne : « HNet TV » **sans « Media »** (`tv-web/logo.png`) ; le logo du site ne change pas.
+- **Direct depuis le téléphone** : `admin-app/tv-live.js`, `server/stream.js`, routes `tv/live/*` (Cloudflare Stream ; variables `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_STREAM_TOKEN`). L'adresse de diffusion (secrète) n'est jamais enregistrée ; le Replay vient de l'enregistrement du téléphone (envoi « tus »). Essais : `test/cloudflare-mock.js`, `test/browser/tvlive.js`.
 - Détail : `tv/README.md`. App Flutter dans `tv/app/` (exclue du site par `.vercelignore`), API `api/tv.js` + `server/tv*.js`, régie `admin-app/tv.js`, migration 0012. Couleurs, polices et logo du site : aucune nouvelle couleur.
 - Aucune clé de diffusion (OBS, YouTube, Facebook) dans la base ni dans le dépôt. Aucun contenu de démonstration en production.
 

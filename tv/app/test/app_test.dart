@@ -71,6 +71,11 @@ void main() {
     expect(Program.fromJson(program('d', start, const Duration(hours: 1), live: true)).offsetAt(start.add(const Duration(minutes: 5))), 0);
   });
 
+  test('direct du téléphone : ouvert dans le lecteur de Cloudflare', () {
+    final page = phoneLivePage('https://customer-abc.cloudflarestream.com/0123456789abcdef0123456789abcdef/webRTC/play');
+    expect(page.toString(), 'https://customer-abc.cloudflarestream.com/0123456789abcdef0123456789abcdef/iframe?autoplay=true');
+  });
+
   testWidgets('direct : programme, flash info, téléspectateurs et rappel', (tester) async {
     final tv = await open(tester);
     expect(find.text('LECTURE Le Journal'), findsOneWidget);

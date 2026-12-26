@@ -6,6 +6,7 @@ const http = require("http");
 const path = require("path");
 const { execFileSync } = require("child_process");
 const engine = require("../server/tv-engine");
+const { mockStream } = require("./cloudflare-mock");
 
 const vid = (id, s) => ({ id, title: id, durationSec: s, isLive: false });
 const live = { id: "live", title: "Direct", isLive: true, durationSec: null };
@@ -142,4 +143,75 @@ test("API : droits, bibliothèque, grille, régie, flash, bandeau, téléspectat
   assert.equal(p.json.viewers, 1);
   assert.equal((await call("POST", "/api/tv?r=presence", { channel: "hnet-tv", viewer: "x" }, { auth: false })).status, 400);
   assert.equal((await call("DELETE", `/api/admin/tv/slots/${s1.json.id}`)).status, 200);
+});
+
+test("API : direct depuis le téléphone (faux Cloudflare), antenne prolongée, envoi du Replay", async () => {
+  const email = "regie@example.org", password = "un mot de passe solide 2026";
+  const login = await call("POST", "/api/admin/auth/login", { email, password });
+  cookie = login.headers.get("set-cookie").split(";")[0]; csrf = login.json.csrfToken;
+  const channel = (await call("GET", "/api/admin/tv")).json.channels[0].id;
+
+  assert.equal((await call("GET", "/api/admin/tv/live", undefined, { auth: false })).status, 401);
+  assert.equal((await call("GET", "/api/admin/tv/live")).json.configured, false);
+  assert.equal((await call("POST", "/api/admin/tv/live/start", { channelId: channel })).status, 503, "sans clés Cloudflare");
+
+  const cf = await mockStream();
+  try {
+    assert.equal((await call("GET", "/api/admin/tv/live")).json.configured, true);
+    assert.equal((await call("POST", "/api/admin/tv/live/start", { channelId: channel }, { origin: "https://ailleurs.example" })).status, 403);
+    const start = (await call("POST", "/api/admin/tv/live/start", { channelId: channel, title: "Conférence de presse" })).json;
+    assert.ok(start.publishUrl.includes("SECRET-DE-DIFFUSION"));
+    const again = (await call("POST", "/api/admin/tv/live/start", { channelId: channel, title: "Suite" })).json;
+    assert.equal(again.sourceId, start.sourceId, "une seule source par chaîne");
+    assert.equal(cf.state.inputs.length, 1, "une seule entrée de direct chez Cloudflare");
+    assert.equal(cf.state.inputs[0].recording.mode, "off");
+
+    // L'adresse de diffusion n'est enregistrée nulle part et jamais publique.
+    const { getDb } = require("../server/db");
+    const rows = await getDb().query("SELECT url FROM tv_sources");
+    assert.ok(!rows.some((r) => r.url.includes("SECRET")));
+    const air = await call("POST", `/api/admin/tv/channels/${channel}/air`, { sourceId: start.sourceId, minutes: 2 });
+    assert.equal(air.status, 200);
+    let now = (await call("GET", "/api/tv?r=now", undefined, { auth: false })).json;
+    assert.equal(now.current.source.kind, "webrtc");
+    assert.equal(now.current.source.live, true);
+    assert.equal(now.current.end, null);
+    assert.deepEqual(now.next, []);
+    assert.ok(!JSON.stringify(now).includes("SECRET"));
+
+    const body = { channelId: channel, sourceId: start.sourceId };
+    await getDb().query("UPDATE tv_channels SET air_until = now() + interval '5 seconds' WHERE id = $1", [channel]);
+    assert.equal((await call("POST", "/api/admin/tv/live/ping", body)).json.onAir, true);
+    const until = (await getDb().query("SELECT extract(epoch FROM air_until - now())::float8 AS s FROM tv_channels WHERE id = $1", [channel]))[0].s;
+    assert.ok(until > 100 && until <= 120, "antenne prolongée de 2 minutes");
+    await getDb().query("UPDATE tv_channels SET air_until = now() - interval '1 second' WHERE id = $1", [channel]);
+    now = (await call("GET", "/api/tv?r=now", undefined, { auth: false })).json;
+    assert.notEqual(now.current.origin, "regie", "téléphone éteint : la chaîne reprend seule");
+
+    assert.equal((await call("POST", "/api/admin/tv/live/off", body)).status, 200);
+    assert.equal((await call("POST", "/api/admin/tv/live/ping", body)).json.onAir, false);
+
+    assert.equal((await call("POST", "/api/admin/tv/live/upload", { bytes: 0, durationSec: 40 })).status, 400);
+    const up = (await call("POST", "/api/admin/tv/live/upload", { bytes: 1234, durationSec: 40, title: "Conférence" })).json;
+    assert.equal(up.uid, cf.VIDEO);
+    assert.equal(cf.state.uploads[0].length, 1234);
+    const pub = { uid: up.uid, title: "Conférence" };
+    assert.equal((await call("POST", "/api/admin/tv/live/publish", pub)).json.ready, false);
+    cf.state.ready = true;
+    assert.equal((await call("POST", "/api/admin/tv/live/publish", pub)).json.ready, true);
+    assert.equal((await call("POST", "/api/admin/tv/live/publish", pub)).json.ready, true);
+    const replay = (await call("GET", "/api/tv?r=replay", undefined, { auth: false })).json.items.filter((i) => i.title === "Conférence");
+    assert.equal(replay.length, 1, "ajouté une seule fois");
+    assert.equal(replay[0].kind, "hls");
+    assert.equal(replay[0].durationSec, 42);
+    assert.equal((await call("POST", "/api/admin/tv/live/publish", { uid: "../x", title: "x" })).status, 400);
+
+    cf.state.refuse = true;
+    const ko = await call("POST", "/api/admin/tv/live/start", { channelId: channel });
+    assert.equal(ko.status, 502);
+    assert.ok(!JSON.stringify(ko.json).includes("jeton-d-essai"));
+  } finally {
+    cf.server.close();
+    delete process.env.CLOUDFLARE_ACCOUNT_ID; delete process.env.CLOUDFLARE_STREAM_TOKEN; delete process.env.CLOUDFLARE_API_BASE;
+  }
 });

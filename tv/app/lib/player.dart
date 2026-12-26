@@ -25,7 +25,8 @@ typedef PlayerBuilder = Widget Function(PlaySpec spec);
 /// Remplaçable dans les tests (les vrais lecteurs demandent un appareil).
 PlayerBuilder playerBuilder = (spec) => switch (spec.source.kind) {
       'youtube' => _YouTube(key: ValueKey(spec.key), spec: spec),
-      'facebook' => _Facebook(key: ValueKey(spec.key), spec: spec),
+      'facebook' => _WebPlayer(key: ValueKey(spec.key), page: facebookPage(spec.source.url), fallback: 'La vidéo Facebook se lit dans l’application mobile et TV.'),
+      'webrtc' => _WebPlayer(key: ValueKey(spec.key), page: phoneLivePage(spec.source.url), fallback: 'Ce direct se lit dans l’application mobile et TV, ou sur la page /tv.'),
       _ => _Video(key: ValueKey(spec.key), spec: spec),
     };
 
@@ -159,14 +160,20 @@ class _YouTubeState extends State<_YouTube> {
 }
 
 /// Facebook Live / vidéos Facebook : lecteur officiel de Facebook (la vidéo doit être publique).
-class _Facebook extends StatefulWidget {
-  const _Facebook({super.key, required this.spec});
-  final PlaySpec spec;
+Uri facebookPage(String url) => Uri.https('www.facebook.com', '/plugins/video.php', {'href': url, 'show_text': 'false', 'autoplay': 'true'});
+
+/// Direct envoyé depuis un téléphone : lecteur officiel de Cloudflare Stream.
+Uri phoneLivePage(String url) => Uri.parse('${url.replaceFirst('/webRTC/play', '/iframe')}?autoplay=true');
+
+class _WebPlayer extends StatefulWidget {
+  const _WebPlayer({super.key, required this.page, required this.fallback});
+  final Uri page;
+  final String fallback;
   @override
-  State<_Facebook> createState() => _FacebookState();
+  State<_WebPlayer> createState() => _WebPlayerState();
 }
 
-class _FacebookState extends State<_Facebook> {
+class _WebPlayerState extends State<_WebPlayer> {
   WebViewController? c;
 
   @override
@@ -176,13 +183,12 @@ class _FacebookState extends State<_Facebook> {
     c = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(C.white)
-      ..loadRequest(Uri.https('www.facebook.com', '/plugins/video.php', {'href': widget.spec.source.url, 'show_text': 'false', 'autoplay': 'true'}));
+      ..loadRequest(widget.page);
     // La vidéo démarre seule : Android exige sinon un appui sur l'écran.
     final platform = c!.platform;
     if (platform is AndroidWebViewController) platform.setMediaPlaybackRequiresUserGesture(false);
   }
 
   @override
-  Widget build(BuildContext context) =>
-      c == null ? const Mire(message: 'La vidéo Facebook se lit dans l’application mobile et TV.') : WebViewWidget(controller: c!);
+  Widget build(BuildContext context) => c == null ? Mire(message: widget.fallback) : WebViewWidget(controller: c!);
 }

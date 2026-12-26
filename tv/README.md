@@ -55,3 +55,20 @@ Captures de l'application : voir l'en-tête de `tools/captures.js`.
   et intégrable. YouTube garde son propre logo dans l'image.
 - Les rappels s'affichent quand l'application est ouverte (pas encore de notification hors de l'application).
 - Pas de téléversement de vidéos : on donne un lien (YouTube, Facebook, `.mp4`, `.m3u8`).
+
+## Direct depuis le téléphone
+
+`/admin › HNet TV › Direct téléphone` : la caméra du téléphone passe à l'antenne, en 16:9 ou 9:16.
+
+À faire une seule fois (propriétaire) :
+1. Cloudflare → **Stream** : prendre l'abonnement (stockage prépayé pour le Replay, minutes regardées à l'usage).
+2. Cloudflare → Mon profil → Jetons d'API : créer un jeton avec le seul droit **Stream : Edit**.
+3. Vercel → variables d'environnement : `CLOUDFLARE_ACCOUNT_ID` et `CLOUDFLARE_STREAM_TOKEN`, puis redéployer.
+
+Fonctionnement :
+- L'image part en WebRTC vers Cloudflare ; `/tv` la lit directement, l'application par le lecteur Cloudflare.
+- La chaîne reste en direct tant que le téléphone donne signe de vie ; sinon la grille reprend après 2 minutes.
+- Cloudflare **n'enregistre pas** un direct lancé depuis un navigateur : le téléphone enregistre lui-même
+  (2 h maximum) et envoie la vidéo à la fin. Garder la page ouverte jusqu'à « Le Replay est en ligne ».
+  En cas d'échec, « Réessayer » ou « Garder une copie sur le téléphone ».
+- L'application Android de l'administration ne donne pas encore accès à la caméra : utiliser Chrome ou Safari.

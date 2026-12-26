@@ -21,6 +21,9 @@ Fond blanc partout ; menu en « dock » : Direct, Replay, Actus, Réglages (pas 
 HNet **sans « Media »**, suivi de « TV » en orange : `tv-web/logo.png` et `tv/app/assets/images/logo.png` (même image),
 reprise dans la bannière Android TV. Le logo du site HNet Media (`assets/logo.png`) ne change pas.
 
+## Icône (choix du propriétaire, 26 déc. 2026)
+Symbole HNet sur **fond blanc à bords arrondis** (Android, iOS, page `/tv`). Les icônes du site ne changent pas.
+
 ## Comment la chaîne décide ce qui passe
 1. **Régie** (« Prendre l'antenne ») ; 2. **grille** (si deux programmes se chevauchent, le dernier commencé l'emporte,
 puis le premier reprend) ; 3. **playlist de remplissage** en boucle ; 4. **mire**.

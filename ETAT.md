@@ -1,6 +1,6 @@
 # HNet Media — où en est-on ?
 
-> **Dernière mise à jour : 25 décembre 2026** · Dernier changement : **logo HNet TV sans « Media »** (page `/tv` et application ; inclus dans l'APK 1.0.1). Avant : page publique `/tv`.
+> **Dernière mise à jour : 26 décembre 2026** · Dernier changement : **icône HNet TV sur fond blanc arrondi** (page `/tv` ; l'APK 1.0.1 garde l'ancienne icône). Avant : APK 1.0.1 (nouveau logo).
 > Ce fichier est mis à jour **après chaque modification** (règle du propriétaire, 11 nov. 2026).
 > Site en ligne : https://hnetmedia.vercel.app · Espace rédaction : `/admin` · Version anglaise : `/en`
 
@@ -79,6 +79,8 @@
 - Base de production : migrations **0001 à 0012** appliquées (0012 le 23 déc., après la branche de secours `secours-avant-0012-hnet-tv` ; l'ancienne `secours-avant-migration-0003` a été supprimée avec l'accord du propriétaire, la limite Neon étant atteinte) ; branches de secours Neon conservées avant les migrations 0006 et 0007
 
 ## 7. Journal des modifications (le plus récent en haut)
+
+- **26 déc. 2026 — Icône HNet TV.** Fond blanc à bords arrondis (icône adaptative Android, iOS, page `/tv`). Dans l'application Android après la prochaine compilation.
 
 - **25 déc. 2026 — Version 1.0.1 de l'application** (nouveau logo) : APK compilé ici et livré (universel 32 + 64 bits, même clé de signature) ; pas encore essayé sur un appareil.
 

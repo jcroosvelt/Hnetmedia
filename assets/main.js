@@ -27,6 +27,24 @@
     if (isHome || isMatch) a.classList.add("on");
   });
 
+  /* ── SIGNAL « EN DIRECT » : lien vers /tv, seulement quand un direct est vraiment à l'antenne ── */
+  var navBar = document.querySelector(".nav-inner");
+  if (navBar && window.fetch) {
+    fetch("/api/tv?r=live").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      if (!d || !d.live) return;
+      var link = document.createElement("a");
+      link.className = "nav-link nav-live";
+      link.href = "/tv";
+      if (d.title) link.title = d.title;
+      var dot = document.createElement("span");
+      dot.className = "live-dot";
+      dot.style.marginRight = "6px";
+      link.appendChild(dot);
+      link.appendChild(document.createTextNode(document.documentElement.lang === "en" ? "Live" : "En direct"));
+      navBar.insertBefore(link, navBar.children[1] || null);
+    }).catch(function () { /* pas de signal : le menu reste tel quel */ });
+  }
+
   /* ── ANIMATIONS AU DÉFILEMENT ── */
   var revObs = new IntersectionObserver(function (entries) {
     entries.forEach(function (entry) {

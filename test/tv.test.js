@@ -125,7 +125,9 @@ test("API : droits, bibliothèque, grille, régie, flash, bandeau, téléspectat
   assert.equal((await call("POST", `/api/admin/tv/channels/${channel.id}/air`, { sourceId: dir })).status, 200);
   now = (await call("GET", "/api/tv?r=now", undefined, { auth: false })).json;
   assert.equal(now.current.origin, "regie"); assert.equal(now.current.source.live, true); assert.equal(now.current.end, null);
+  assert.equal((await call("GET", "/api/tv?r=live", undefined, { auth: false })).json.live, true, "le menu du site signale le direct");
   assert.equal((await call("POST", `/api/admin/tv/channels/${channel.id}/air`, { sourceId: "" })).status, 200);
+  assert.equal((await call("GET", "/api/tv?r=live", undefined, { auth: false })).json.live, false);
 
   assert.equal((await call("POST", `/api/admin/tv/channels/${channel.id}/alert`, { text: "Alerte <script>x</script>", minutes: 2 })).status, 200);
   assert.equal((await call("POST", "/api/admin/tv/ticker", { text: "Bienvenue sur HNet TV" })).status, 201);

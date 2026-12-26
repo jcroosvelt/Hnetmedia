@@ -1,6 +1,6 @@
 # HNet Media — où en est-on ?
 
-> **Dernière mise à jour : 26 décembre 2026** · Dernier changement : le direct depuis le téléphone passe de Cloudflare à **Mux** (application Larix sur le téléphone) ; code en place, **pas encore connecté** à Mux.
+> **Dernière mise à jour : 26 décembre 2026** · Dernier changement : « ● En direct » dans le menu du site quand un direct est à l'antenne (YouTube Live de préférence, via HNet TV).
 > Ce fichier est mis à jour **après chaque modification** (règle du propriétaire, 11 nov. 2026).
 > Site en ligne : https://hnetmedia.vercel.app · Espace rédaction : `/admin` · Version anglaise : `/en`
 
@@ -9,6 +9,7 @@
 | Domaine | État | Détail |
 |---|---|---|
 | **HNet TV — direct depuis le téléphone** | ❌ **Non connecté** : compte Mux Video payant et deux variables Vercel à ajouter | Le téléphone diffuse avec l'application **Larix Broadcaster** (RTMPS) en 16:9 ou 9:16. `/admin › HNet TV › Direct téléphone` : adresse de diffusion, signal reçu, mise à l'antenne, retour à la grille si le signal s'arrête (environ 1 minute), enregistrements de Mux ajoutés au Replay. Flux HLS lu par `/tv` et l'application. Essayé avec un faux Mux, **jamais avec le vrai service ni un vrai téléphone** |
+| Signal « En direct » du site | ✅ En ligne, **pas encore vu avec un vrai direct** | Le menu (FR « En direct », EN « Live ») affiche un lien vers `/tv` seulement quand un direct est à l'antenne (mis en cache 1 minute). YouTube Live : `/admin › HNet TV › Bibliothèque`, coller le lien, cocher « Direct », puis « prendre l'antenne » en régie |
 | **HNet TV — page `/tv`** | ⚠️ En ligne après déploiement, **pas encore essayée sur un vrai téléviseur** | Direct qui démarre seul (son à activer d'un appui : règle des navigateurs), plein écran d'office sur téléviseur, télécommande (haut/bas, numéros, Retour), Replay. Testée dans un navigateur (ordinateur, mobile, téléviseur simulé) |
 | **HNet TV — régie** (`/admin › HNet TV`) | ⚠️ Code et base en place, **pas encore vérifié sur le site en ligne** | Chaînes, bibliothèque (YouTube, Facebook, .m3u8, .mp4), playlists, grille répétée, prise d'antenne, flash info, bandeau. **Aucun contenu** : à saisir par la rédaction. Testé sur base locale et dans un navigateur |
 | **HNet TV — application** | ⚠️ **APK 1.0.1 compilé** (25 déc., universel 32 + 64 bits), pas encore essayé sur un appareil | Flutter (`tv/app`), fond blanc, menu « dock » (Direct, Replay, Actus, Réglages), s'ouvre toujours sur le direct ; 7 tests, captures faites sur la copie web ; jamais lancé sur un téléphone ou un téléviseur ; lecteurs YouTube / Facebook non essayés |
@@ -78,12 +79,13 @@
 
 ## 6. Qualité
 
-- Tests automatiques : **36 tests API** (dont push et HNet TV), 7 tests de l'application, régie vérifiée dans un navigateur ; vérifications navigateur (`e2e`, `roles`, `catalog`, `search`, `contact`, `pagination`) toutes passées (+ `seo` : 23 vérifications du HTML généré) et **491 vérifications navigateur** (ordinateur + mobile), tous passés au dernier changement
+- Tests automatiques : **36 tests API** (dont push et HNet TV), 7 tests de l'application, régie vérifiée dans un navigateur ; vérifications navigateur (`e2e`, `roles`, `catalog`, `search`, `contact`, `pagination`) toutes passées (+ `seo` : 23 vérifications du HTML généré) et **495 vérifications navigateur** (ordinateur + mobile), tous passés au dernier changement
 - La construction du site échoue si une phrase de l'interface n'a pas de traduction anglaise
 - Base de production : migrations **0001 à 0012** appliquées (0012 le 23 déc., après la branche de secours `secours-avant-0012-hnet-tv` ; l'ancienne `secours-avant-migration-0003` a été supprimée avec l'accord du propriétaire, la limite Neon étant atteinte) ; branches de secours Neon conservées avant les migrations 0006 et 0007
 
 ## 7. Journal des modifications (le plus récent en haut)
 
+- **26 déc. 2026 — Signal « En direct ».** Le propriétaire préfère YouTube Live à LiveKit (guide reçu, non appliqué : aucun serveur ni coût ajouté). Lien « En direct » dans le menu du site (`/api/tv?r=live`).
 - **26 déc. 2026 — Mux à la place de Cloudflare.** Le téléphone diffuse avec Larix (Mux ne reçoit pas le direct d'un navigateur) ; Mux enregistre pour le Replay. Cloudflare et la caméra dans l'administration sont retirés. Aucune migration ; clé de diffusion jamais enregistrée.
 - **26 déc. 2026 — Direct depuis le téléphone.** Cloudflare Stream (WebRTC), formats 16:9 et 9:16, Replay envoyé par le téléphone (Cloudflare n'enregistre pas les directs lancés d'un navigateur). Caméra et micro autorisés sur `/admin` seulement. Aucune migration ; adresse de diffusion jamais enregistrée.
 - **26 déc. 2026 — Icône HNet TV.** Fond blanc à bords arrondis (icône adaptative Android, iOS, page `/tv`). Dans l'application Android après la prochaine compilation.

@@ -96,6 +96,24 @@ const ok = (c, m) => { console.log((c ? "  ✔ " : "  ✘ ") + m); if (!c) faile
   await vide.route("**/api/tv?r=now*", (r) => r.fulfill({ json: { serverTime: new Date().toISOString(), current: { title: null, origin: "mire", start: new Date().toISOString(), end: new Date(Date.now() + 1000).toISOString(), source: null }, next: [], ticker: [], alert: null } }));
   await vide.goto("/tv"); await vide.waitForSelector("text=Les programmes reprennent bientôt.");
   ok(await vide.isHidden("#pill") && await vide.isHidden("#bar") && !(await vide.textContent("#time")), "mire : ni « à l’antenne », ni horaire, ni progression");
+  console.log("\n=== signal « En direct » du site ===");
+  for (const [url, label] of [["/", "En direct"], ["/en", "Live"]]) {
+    for (const live of [false, true]) {
+      const ctx = await browser.newContext({ ...devices["Pixel 5"], baseURL: base });
+      await ctx.route(/fonts\.g/, (r) => r.fulfill({ status: 200, body: "" }));
+      await ctx.route("**/api/tv?r=live", (r) => r.fulfill({ json: { ok: true, live, title: null } }));
+      const home = await ctx.newPage();
+      const answered = home.waitForResponse(/r=live/);
+      await home.goto(url); await answered;
+      if (live) {
+        const link = home.locator(".nav-inner .nav-live");
+        await link.waitFor();
+        ok((await link.innerText()).trim().toUpperCase() === label.toUpperCase() && (await link.getAttribute("href")) === "/tv" && (await link.isVisible()), `${url} : « ${label} » mène à /tv`);
+        await home.screenshot({ path: path.join(SHOTS, `direct${label}.png`) });
+      } else ok((await home.locator(".nav-live").count()) === 0, `${url} : rien sans direct`);
+      await ctx.close();
+    }
+  }
   await browser.close(); server.close(); await require("../../server/db").getDb().end();
   console.log("Captures dans", SHOTS);
   process.exit(failed ? 1 : 0);

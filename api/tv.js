@@ -4,6 +4,7 @@
  *   GET  /api/tv?r=channels                      chaînes et programme en cours
  *   GET  /api/tv?r=now&channel=hnet-tv           à l'antenne, à suivre, flash info, bandeau, téléspectateurs
  *   GET  /api/tv?r=guide&channel=…&date=AAAA-MM-JJ   grille d'une journée
+ *   GET  /api/tv?r=live                          un direct est-il à l'antenne ? (menu du site)
  *   GET  /api/tv?r=replay                        vidéos à revoir
  *   GET  /api/tv?r=news                          derniers articles publiés
  *   POST /api/tv?r=presence { channel, viewer }  signale qu'un appareil regarde (identifiant aléatoire)
@@ -24,6 +25,12 @@ module.exports = handler(["GET", "POST"], async (req, res) => {
     await limit(`tv:presence:${fingerprint(clientIp(req))}`, 600, 600);
     const body = await readBody(req);
     return send(res, 200, { ok: true, viewers: await publicApi.presence(body.channel, body.viewer) });
+  }
+  if (q.r === "live") {
+    // Signal « En direct » du site d'actualité : mis en cache une minute pour ménager la base.
+    const { current } = await publicApi.now();
+    const live = !!(current && current.source && current.source.live);
+    return send(res, 200, { ok: true, live, title: live ? current.title : null }, { "Cache-Control": "public, max-age=30, s-maxage=60" });
   }
   if (q.r === "channels") return send(res, 200, { ok: true, channels: await publicApi.channels() });
   if (q.r === "now") return send(res, 200, { ok: true, ...(await publicApi.now(q.channel)) });

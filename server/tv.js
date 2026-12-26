@@ -56,7 +56,6 @@ function parseSource(raw) {
     return { kind: "youtube", url: `https://www.youtube.com/watch?v=${id}`, youtubeId: id };
   }
   if (host === "facebook.com" || host === "fb.watch") return { kind: "facebook", url: u.toString(), youtubeId: null };
-  if (stream.WEBRTC_PLAY.test(u.toString())) return { kind: "hls", url: u.toString(), youtubeId: null }; // direct du téléphone
   if (/\.m3u8$/i.test(u.pathname)) return { kind: "hls", url: u.toString(), youtubeId: null };
   if (/\.(mp4|m4v|webm|mov)$/i.test(u.pathname)) return { kind: "mp4", url: u.toString(), youtubeId: null };
   throw new HttpError(400, "Lien non reconnu. Acceptés : YouTube, Facebook, flux .m3u8 (OBS / régie) ou fichier vidéo .mp4.");
@@ -81,12 +80,22 @@ async function loadAll() {
         array(SELECT to_char(d, 'YYYY-MM-DD') FROM unnest(skipped) d) AS skipped,
         extract(epoch FROM created_at)::float8 AS "createdAt" FROM tv_slots ORDER BY start_date, start_time`),
   ]);
-  // Le direct du téléphone est enregistré comme un flux ; les lecteurs, eux, doivent le reconnaître.
-  for (const s of sources) if (stream.WEBRTC_PLAY.test(s.url)) s.kind = "webrtc";
   const byId = new Map(sources.map((s) => [s.id, s]));
+  for (const ch of channels) await endSilentLive(ch, byId.get(ch.airSourceId));
   const lists = new Map();
   for (const it of items) { if (!lists.has(it.pid)) lists.set(it.pid, []); lists.get(it.pid).push(byId.get(it.sid)); }
   return { channels, sources, byId, lists, slots };
+}
+
+/**
+ * Direct du téléphone à l'antenne mais plus rien n'arrive chez Mux (application fermée, réseau perdu
+ * depuis plus d'une minute) : la chaîne reprend sa grille toute seule.
+ */
+async function endSilentLive(ch, source) {
+  if (!source || !source.isLive || !source.url.startsWith(stream.PLAY) || !(await stream.idle(source.url))) return;
+  // Mis à l'antenne à l'instant : on ne l'efface pas encore, l'état de Mux peut avoir quelques secondes de retard.
+  await getDb().query("UPDATE tv_channels SET air_source_id = NULL, air_since = NULL, air_until = NULL WHERE id = $1 AND air_source_id = $2 AND air_since < now() - interval '30 seconds'", [ch.id, source.id]);
+  ch.airSourceId = null;
 }
 
 /** Données d'une chaîne au format attendu par le moteur. */
@@ -108,8 +117,7 @@ function program(seg) {
   return {
     title: seg.title, origin: seg.origin, slotId: seg.slotId || null, start: iso(seg.start),
     // Une régie sans heure de fin reste à l'antenne jusqu'à nouvel ordre.
-    // Le direct du téléphone est prolongé toutes les 30 s : son heure de fin n'a pas de sens pour le public.
-    end: seg.open || (seg.origin === "regie" && s && s.kind === "webrtc") ? null : iso(seg.end),
+    end: seg.open ? null : iso(seg.end),
     mediaStart: iso(seg.mediaStart),
     source: s ? { id: s.id, title: s.title, description: s.description, kind: s.kind, url: s.url, youtubeId: s.youtubeId,
       live: s.isLive, durationSec: s.durationSec, image: image(s), category: s.category } : null,
@@ -147,8 +155,7 @@ const publicApi = {
     const alert = ch.alertText && (!ch.alertUntil || new Date(ch.alertUntil).getTime() > at) ? ch.alertText : null;
     return {
       serverTime: iso(at), channel: { slug: ch.slug, number: ch.number, name: ch.name },
-      // Pendant un direct du téléphone, l'heure de fin est inconnue : on n'annonce pas la suite.
-      current: program(current), next: current && current.origin === "regie" && current.source.kind === "webrtc" ? [] : next.map(program), alert, ticker: await ticker(), viewers: await viewers(ch.id),
+      current: program(current), next: next.map(program), alert, ticker: await ticker(), viewers: await viewers(ch.id),
     };
   },
   async guide(slug, date) {
@@ -407,63 +414,92 @@ const tickerAdmin = {
   },
 };
 
-/* ═════════ DIRECT DEPUIS LE TÉLÉPHONE (Cloudflare Stream) ═════════
- * Le téléphone envoie son image à Cloudflare (WebRTC) ; la chaîne passe en régie sur ce flux, pour
- * 2 minutes prolongées tant que le téléphone donne signe de vie : s'il s'éteint, la grille reprend seule.
- * Cloudflare n'enregistrant pas ces directs, le téléphone envoie ensuite son propre enregistrement.
- */
-const AIR_MINUTES = 2;
-const VIDEO_UID = /^[a-f0-9]{32}$/;
+/* ═════════ DIRECT DEPUIS LE TÉLÉPHONE (Larix → Mux) ═════════ */
+const ASSET_ID = /^[A-Za-z0-9]{10,100}$/;
+async function channelOf(b) {
+  const id = uuid(b.channelId, "Chaîne");
+  const ch = (await getDb().query(`SELECT id, slug, name, air_source_id AS "airSourceId" FROM tv_channels WHERE id = $1`, [id]))[0];
+  if (!ch) throw new HttpError(404, "Chaîne introuvable.");
+  return ch;
+}
+/** La source « flux » qui représente le direct d'une chaîne dans la bibliothèque. */
+const liveSource = async (url) => (await getDb().query("SELECT id FROM tv_sources WHERE url = $1 AND is_live LIMIT 1", [url]))[0];
+
 const live = {
-  status: () => ({ configured: stream.configured() }),
-  async start(s, b) {
-    const id = uuid(b.channelId, "Chaîne");
-    const db = getDb();
-    const ch = (await db.query("SELECT slug, name FROM tv_channels WHERE id = $1", [id]))[0];
-    if (!ch) throw new HttpError(404, "Chaîne introuvable.");
-    const title = text(b.title, 150, "Titre") || "En direct — " + ch.name;
-    const input = await stream.liveInput(ch.slug);
-    let source = (await db.query("SELECT id FROM tv_sources WHERE url = $1 LIMIT 1", [input.playbackUrl]))[0];
-    if (source) await db.query("UPDATE tv_sources SET title = $2, is_live = true, duration_sec = NULL WHERE id = $1", [source.id, title]);
-    else source = (await db.query("INSERT INTO tv_sources (title, kind, url, is_live, category) VALUES ($1, 'hls', $2, true, 'Direct') RETURNING id", [title, input.playbackUrl]))[0];
-    await audit(s.user.id, "tv.direct.preparation", "tv_channel", id);
-    return { publishUrl: input.publishUrl, sourceId: source.id };
+  configured: () => ({ configured: stream.configured() }),
+  /** Adresse de diffusion à saisir dans Larix (secrète : affichée à la demande, jamais enregistrée). */
+  async key(s, b) {
+    const ch = await channelOf(b);
+    const input = await stream.liveStream(ch.slug);
+    await audit(s.user.id, "tv.direct.cle", "tv_channel", ch.id);
+    return { server: stream.RTMPS_SERVER, streamKey: input.stream_key, url: `${stream.RTMPS_SERVER}/${input.stream_key}` };
   },
-  /** Prolonge l'antenne ; « onAir: false » si la régie a mis autre chose entre-temps. */
-  async ping(s, b) {
-    const rows = await getDb().query("UPDATE tv_channels SET air_until = now() + make_interval(mins => $3::int) WHERE id = $1 AND air_source_id = $2 RETURNING id",
-      [uuid(b.channelId, "Chaîne"), uuid(b.sourceId, "Source"), AIR_MINUTES]);
-    return { onAir: rows.length > 0 };
+  async reset(s, b) {
+    const ch = await channelOf(b);
+    const input = await stream.liveStream(ch.slug);
+    await stream.resetKey(input.id);
+    await audit(s.user.id, "tv.direct.nouvelle_cle", "tv_channel", ch.id);
+  },
+  /** Le signal arrive-t-il, et est-il à l'antenne ? */
+  async status(s, b) {
+    const ch = await channelOf(b);
+    const input = await stream.findStream(ch.slug, true);
+    const playbackId = stream.publicId(input);
+    const source = playbackId && (await liveSource(stream.playbackUrl(playbackId)));
+    return { signal: Boolean(input) && input.status === "active", playbackId, onAir: Boolean(source) && ch.airSourceId === source.id };
+  },
+  async on(s, b) {
+    const ch = await channelOf(b);
+    const title = text(b.title, 150, "Titre") || "En direct — " + ch.name;
+    const input = await stream.findStream(ch.slug, true);
+    const playbackId = stream.publicId(input);
+    if (!playbackId || input.status !== "active") throw new HttpError(409, "Aucun signal reçu : lancez d'abord la diffusion dans Larix, puis attendez « Signal reçu ».");
+    const url = stream.playbackUrl(playbackId);
+    const db = getDb();
+    let source = await liveSource(url);
+    if (source) await db.query("UPDATE tv_sources SET title = $2 WHERE id = $1", [source.id, title]);
+    else source = (await db.query("INSERT INTO tv_sources (title, kind, url, is_live, category) VALUES ($1, 'hls', $2, true, 'Direct') RETURNING id", [title, url]))[0];
+    await db.query("UPDATE tv_channels SET air_source_id = $2, air_since = now(), air_until = NULL WHERE id = $1", [ch.id, source.id]);
+    await audit(s.user.id, "tv.direct.antenne", "tv_channel", ch.id);
   },
   /** Rend l'antenne seulement si elle est encore sur ce direct. */
   async off(s, b) {
-    const id = uuid(b.channelId, "Chaîne");
-    await getDb().query("UPDATE tv_channels SET air_source_id = NULL, air_since = NULL, air_until = NULL WHERE id = $1 AND air_source_id = $2", [id, uuid(b.sourceId, "Source")]);
-    await audit(s.user.id, "tv.direct.fin", "tv_channel", id);
+    const ch = await channelOf(b);
+    await getDb().query(`UPDATE tv_channels SET air_source_id = NULL, air_since = NULL, air_until = NULL
+      WHERE id = $1 AND air_source_id IN (SELECT id FROM tv_sources WHERE is_live AND url LIKE $2)`, [ch.id, stream.PLAY + "%"]);
+    await audit(s.user.id, "tv.direct.fin", "tv_channel", ch.id);
   },
-  async upload(s, b) {
-    const bytes = Math.round(Number(b.bytes)), seconds = Math.ceil(Number(b.durationSec));
-    if (!(bytes > 0 && bytes <= 30e9)) throw new HttpError(400, "Enregistrement vide ou trop gros.");
-    if (!(seconds >= 1 && seconds <= 21600)) throw new HttpError(400, "Durée d'enregistrement invalide.");
-    return stream.createUpload(bytes, Math.min(21600, Math.ceil(seconds * 1.1) + 60), "HNet TV — " + (text(b.title, 150, "Titre") || "Direct"));
+  /** Les derniers directs enregistrés par Mux, à ajouter au Replay. */
+  async recordings(s, b) {
+    const ch = await channelOf(b);
+    const input = await stream.findStream(ch.slug, true);
+    const ids = ((input && input.recent_asset_ids) || []).filter((id) => !(input.status === "active" && id === input.active_asset_id)).slice(-6).reverse();
+    const items = [];
+    for (const a of await Promise.all(ids.map(stream.asset))) {
+      if (!a) continue;
+      const playbackId = stream.publicId(a);
+      const added = playbackId ? (await getDb().query("SELECT 1 FROM tv_sources WHERE url = $1 LIMIT 1", [stream.playbackUrl(playbackId)])).length > 0 : false;
+      items.push({ id: a.id, date: new Date(Number(a.created_at) * 1000).toISOString(), durationSec: Math.round(a.duration || 0), ready: a.status === "ready" && Boolean(playbackId), added });
+    }
+    return { items };
   },
-  /** Ajoute l'enregistrement au Replay dès que Cloudflare a fini de le préparer. */
   async publish(s, b) {
-    const uid = v.clean(b.uid);
-    if (!VIDEO_UID.test(uid)) throw new HttpError(400, "Vidéo inconnue.");
+    const ch = await channelOf(b);
     const title = text(b.title, 150, "Titre", true);
-    const video = await stream.video(uid);
-    if (video && video.status && video.status.state === "error") throw new HttpError(502, "Cloudflare n'a pas pu lire l'enregistrement.");
-    if (!video || !video.readyToStream || !video.playback || !(video.duration > 0)) return { ready: false };
-    const url = parseUrl(video.playback.hls).toString();
+    const assetId = v.clean(b.assetId);
+    const input = await stream.findStream(ch.slug, true);
+    if (!ASSET_ID.test(assetId) || !((input && input.recent_asset_ids) || []).includes(assetId)) throw new HttpError(400, "Enregistrement inconnu.");
+    const a = await stream.asset(assetId);
+    const playbackId = stream.publicId(a);
+    if (!a || a.status !== "ready" || !playbackId || !(a.duration > 0)) throw new HttpError(409, "La vidéo n'est pas encore prête : réessayez dans une minute.");
+    const url = stream.playbackUrl(playbackId);
     const db = getDb();
     if (!(await db.query("SELECT 1 FROM tv_sources WHERE url = $1 LIMIT 1", [url])).length) {
-      const duration = Math.min(86400, Math.max(5, Math.round(video.duration)));
+      const duration = Math.min(86400, Math.max(5, Math.round(a.duration)));
       const rows = await db.query(`INSERT INTO tv_sources (title, kind, url, is_live, duration_sec, image_url, category, replay)
-        VALUES ($1, 'hls', $2, false, $3, $4, 'Direct', true) RETURNING id`, [title, url, duration, video.thumbnail ? parseUrl(video.thumbnail).toString() : null]);
+        VALUES ($1, 'hls', $2, false, $3, $4, 'Direct', true) RETURNING id`, [title, url, duration, stream.thumbnailUrl(playbackId)]);
       await audit(s.user.id, "tv.direct.replay", "tv_source", rows[0].id);
     }
-    return { ready: true };
   },
 };
 

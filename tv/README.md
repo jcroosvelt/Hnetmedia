@@ -56,19 +56,21 @@ Captures de l'application : voir l'en-tête de `tools/captures.js`.
 - Les rappels s'affichent quand l'application est ouverte (pas encore de notification hors de l'application).
 - Pas de téléversement de vidéos : on donne un lien (YouTube, Facebook, `.mp4`, `.m3u8`).
 
-## Direct depuis le téléphone
+## Direct depuis le téléphone (Mux + Larix)
 
-`/admin › HNet TV › Direct téléphone` : la caméra du téléphone passe à l'antenne, en 16:9 ou 9:16.
+Le téléphone diffuse avec **Larix Broadcaster** vers **Mux** ; la régie met le signal à l'antenne.
+(Mux ne reçoit pas un direct envoyé par un navigateur : pas de caméra dans l'administration.)
 
 À faire une seule fois (propriétaire) :
-1. Cloudflare → **Stream** : prendre l'abonnement (stockage prépayé pour le Replay, minutes regardées à l'usage).
-2. Cloudflare → Mon profil → Jetons d'API : créer un jeton avec le seul droit **Stream : Edit**.
-3. Vercel → variables d'environnement : `CLOUDFLARE_ACCOUNT_ID` et `CLOUDFLARE_STREAM_TOKEN`, puis redéployer.
+1. mux.com : créer le compte et passer à l'offre payante (le direct n'est pas dans l'offre gratuite).
+2. Mux → Settings → Access Tokens : jeton « Mux Video », lecture et écriture.
+3. Vercel → variables d'environnement : `MUX_TOKEN_ID` et `MUX_TOKEN_SECRET`, puis redéployer.
+4. Sur le téléphone : installer Larix, `/admin › HNet TV › Direct téléphone › Afficher l'adresse de diffusion`,
+   ajouter une connexion dans Larix avec cette adresse (`rtmps://global-live.mux.com:443/app/<clé>`).
 
-Fonctionnement :
-- L'image part en WebRTC vers Cloudflare ; `/tv` la lit directement, l'application par le lecteur Cloudflare.
-- La chaîne reste en direct tant que le téléphone donne signe de vie ; sinon la grille reprend après 2 minutes.
-- Cloudflare **n'enregistre pas** un direct lancé depuis un navigateur : le téléphone enregistre lui-même
-  (2 h maximum) et envoie la vidéo à la fin. Garder la page ouverte jusqu'à « Le Replay est en ligne ».
-  En cas d'échec, « Réessayer » ou « Garder une copie sur le téléphone ».
-- L'application Android de l'administration ne donne pas encore accès à la caméra : utiliser Chrome ou Safari.
+À chaque direct :
+- Lancer la diffusion dans Larix (orientation Paysage = 16:9, Portrait = 9:16), attendre « Signal reçu »
+  dans l'administration, puis « Mettre à l'antenne ».
+- Signal coupé plus d'une minute : la programmation reprend seule.
+- Mux enregistre chaque direct : bouton « Ajouter au Replay ».
+- Les enregistrements restent stockés (et facturés) chez Mux tant qu'on ne les supprime pas dans Mux.

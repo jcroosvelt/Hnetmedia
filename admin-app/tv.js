@@ -4,7 +4,7 @@
   "use strict";
 
   var SECTIONS = [["regie", "Régie"], ["direct", "Direct téléphone"], ["grille", "Programmation"], ["videos", "Bibliothèque"], ["playlists", "Playlists"], ["chaines", "Chaînes"], ["bandeau", "Bandeau"]];
-  var KIND = { youtube: "YouTube", facebook: "Facebook", hls: "Flux HLS (OBS / régie)", mp4: "Fichier vidéo", webrtc: "Direct téléphone" };
+  var KIND = { youtube: "YouTube", facebook: "Facebook", hls: "Flux HLS (OBS / régie)", mp4: "Fichier vidéo" };
   var ORIGIN = { regie: "Régie", programme: "Grille", remplissage: "Remplissage", mire: "Mire" };
   var DAYS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
   var TZ = "America/Port-au-Prince";
@@ -79,7 +79,7 @@
     if (!s) box.appendChild(h("div", { class: "tv-mire" }, h("img", { src: "/assets/logo.png", alt: "" }), h("span", { text: "Aucun programme : les téléspectateurs voient la mire." })));
     else if (s.kind === "youtube") box.appendChild(h("iframe", { src: "https://www.youtube-nocookie.com/embed/" + s.youtubeId + "?mute=1&autoplay=1&playsinline=1", title: "Aperçu", allow: "autoplay; encrypted-media", referrerpolicy: "strict-origin-when-cross-origin" }));
     else if (s.kind === "facebook") box.appendChild(h("iframe", { src: "https://www.facebook.com/plugins/video.php?show_text=false&autoplay=true&mute=1&href=" + encodeURIComponent(s.url), title: "Aperçu", allow: "autoplay; encrypted-media" }));
-    else if (s.kind === "webrtc") box.appendChild(h("iframe", { src: s.url.replace("/webRTC/play", "/iframe") + "?autoplay=true&muted=true", title: "Aperçu", allow: "autoplay; encrypted-media" }));
+    else if (s.kind === "hls" && s.url.indexOf("https://stream.mux.com/") === 0) box.appendChild(h("iframe", { src: "https://player.mux.com/" + s.url.slice(23).replace(/\.m3u8$/, "") + "?autoplay=muted", title: "Aperçu", allow: "autoplay; encrypted-media" }));
     else if (s.kind === "mp4") { var v = h("video", { src: s.url, controls: true, playsinline: true, muted: true, autoplay: true }); v.muted = true; box.appendChild(v); }
     else box.appendChild(h("div", { class: "tv-mire" }, s.image ? h("img", { src: s.image, alt: "" }) : null, h("span", { text: "Flux HLS : l'image se voit dans l'application (ce navigateur ne le lit pas)." })));
     return box;
@@ -141,7 +141,7 @@
     if (!c) return [card(null, empty("Créez d'abord une chaîne."))];
     var box = h("div", null, empty("Vérification…"));
     window.HNetDirect.card(box, { ui: ui, channel: c, refresh: refresh });
-    return [channelPicker(), card("Passer en direct avec ce téléphone", box)];
+    return [channelPicker(), card("Passer en direct avec un téléphone", box)];
   }
 
   /* ───────── Programmation ───────── */

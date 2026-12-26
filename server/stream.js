@@ -1,63 +1,79 @@
 "use strict";
 /**
- * Cloudflare Stream (direct depuis le téléphone et Replay).
- * Le jeton d'API reste dans les variables d'environnement Vercel ; l'adresse de diffusion (secrète)
- * n'est jamais enregistrée ni journalisée : elle est redemandée à Cloudflare à chaque direct.
+ * Mux Video (direct depuis le téléphone et Replay).
+ * Le téléphone diffuse avec une application (Larix) en RTMPS ; Mux enregistre chaque direct.
+ * Le jeton d'API reste dans les variables d'environnement Vercel ; la clé de diffusion (secrète)
+ * n'est jamais enregistrée ni journalisée : elle est redemandée à Mux quand la régie l'affiche.
  */
 const { HttpError } = require("./http");
 
-const API = () => process.env.CLOUDFLARE_API_BASE || "https://api.cloudflare.com/client/v4";
-const account = () => String(process.env.CLOUDFLARE_ACCOUNT_ID || "").trim();
-const token = () => String(process.env.CLOUDFLARE_STREAM_TOKEN || "").trim();
-const configured = () => /^[a-f0-9]{32}$/i.test(account()) && token().length > 0;
+const API = () => process.env.MUX_API_BASE || "https://api.mux.com";
+const tokenId = () => String(process.env.MUX_TOKEN_ID || "").trim();
+const secret = () => String(process.env.MUX_TOKEN_SECRET || "").trim();
+const configured = () => Boolean(tokenId() && secret());
 
-async function call(method, path, { body, headers } = {}) {
-  if (!configured()) throw new HttpError(503, "Direct non connecté : ajoutez CLOUDFLARE_ACCOUNT_ID et CLOUDFLARE_STREAM_TOKEN dans Vercel, puis redéployez.");
+const RTMPS_SERVER = "rtmps://global-live.mux.com:443/app";
+const PLAY = "https://stream.mux.com/";
+const playbackUrl = (id) => `${PLAY}${id}.m3u8`;
+const thumbnailUrl = (id) => `https://image.mux.com/${id}/thumbnail.jpg`;
+const publicId = (o) => ((o && o.playback_ids) || []).filter((p) => p.policy === "public").map((p) => p.id)[0] || null;
+
+async function api(path, { method = "GET", body } = {}) {
+  if (!configured()) throw new HttpError(503, "Direct non connecté : ajoutez MUX_TOKEN_ID et MUX_TOKEN_SECRET dans Vercel, puis redéployez.");
   let res;
   try {
-    res = await fetch(`${API()}/accounts/${account()}/stream${path}`, {
-      method, signal: AbortSignal.timeout(12000),
-      headers: { Authorization: "Bearer " + token(), ...(body ? { "Content-Type": "application/json" } : {}), ...headers },
+    res = await fetch(`${API()}/video/v1${path}`, {
+      method,
+      headers: { Authorization: "Basic " + Buffer.from(`${tokenId()}:${secret()}`).toString("base64"), ...(body ? { "Content-Type": "application/json" } : {}) },
       body: body ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(6000),
     });
-  } catch { throw new HttpError(502, "Cloudflare ne répond pas. Réessayez."); }
-  const json = await res.json().catch(() => null);
-  if (!res.ok) {
-    if (res.status === 401 || res.status === 403) throw new HttpError(502, "Cloudflare refuse la clé : vérifiez le jeton (droit « Stream : Edit ») et l'abonnement Stream.");
-    const why = json && json.errors && json.errors[0] && json.errors[0].message;
-    throw new HttpError(502, "Cloudflare : " + String(why || "erreur " + res.status).slice(0, 200));
+  } catch {
+    throw new HttpError(502, "Mux est injoignable. Réessayez dans un instant.");
   }
-  return { result: json && json.result, headers: res.headers };
+  if (res.status === 404 && method === "GET") return null;
+  if (!res.ok) throw new HttpError(502, res.status === 401 || res.status === 403
+    ? "Mux refuse la demande : vérifiez le jeton (droits Mux Video en lecture et écriture)."
+    : `Mux refuse la demande (${res.status}) : vérifiez l'abonnement Mux.`);
+  return (await res.json().catch(() => ({}))).data;
 }
 
-/** Entrée de direct d'une chaîne : retrouvée par son nom, créée la première fois. */
-async function liveInput(slug) {
-  const name = "hnet-tv-" + slug;
-  const list = (await call("GET", "/live_inputs")).result;
-  const found = (Array.isArray(list) ? list : (list && list.liveInputs) || []).find((x) => x.meta && x.meta.name === name);
-  const input = found
-    ? (await call("GET", "/live_inputs/" + encodeURIComponent(found.uid))).result
-    : (await call("POST", "/live_inputs", { body: { meta: { name }, recording: { mode: "off" } } })).result;
-  const publish = input && input.webRTC && input.webRTC.url, play = input && input.webRTCPlayback && input.webRTCPlayback.url;
-  if (!publish || !play) throw new HttpError(502, "Cloudflare n'a pas fourni les adresses du direct.");
-  return { publishUrl: publish, playbackUrl: play };
+/* La liste des directs est gardée 10 s : elle est consultée à chaque lecture publique pendant un direct. */
+let cache = null;
+const forget = () => { cache = null; };
+async function liveStreams(fresh = false) {
+  if (!fresh && cache && Date.now() - cache.at < 10000) return cache.list;
+  cache = { at: Date.now(), list: api("/live-streams?limit=100").then((l) => l || []) };
+  return cache.list;
+}
+const nameFor = (slug) => "hnet-tv-" + slug;
+const findStream = async (slug, fresh) => (await liveStreams(fresh)).find((l) => l.passthrough === nameFor(slug)) || null;
+
+/** Le direct d'une chaîne (créé au premier usage). */
+async function liveStream(slug) {
+  let live = await findStream(slug, true);
+  if (!live) {
+    live = await api("/live-streams", { method: "POST", body: {
+      passthrough: nameFor(slug), playback_policies: ["public"], new_asset_settings: { playback_policies: ["public"] },
+      latency_mode: "reduced", reconnect_window: 60,
+    } });
+    forget();
+  }
+  return live;
 }
 
-/** Adresse d'envoi à usage unique (protocole « tus ») : le téléphone y envoie l'enregistrement sans connaître le jeton. */
-async function createUpload(bytes, maxSeconds, name) {
-  const b64 = (s) => Buffer.from(String(s)).toString("base64");
-  const r = await call("POST", "?direct_user=true", { headers: {
-    "Tus-Resumable": "1.0.0", "Upload-Length": String(bytes),
-    "Upload-Metadata": `name ${b64(name)},maxDurationSeconds ${b64(maxSeconds)}`,
-  } });
-  const uploadUrl = r.headers.get("location"), uid = r.headers.get("stream-media-id");
-  if (!uploadUrl || !uid) throw new HttpError(502, "Cloudflare n'a pas ouvert l'envoi (stockage Stream disponible ?).");
-  return { uploadUrl, uid };
+/** Vrai seulement si Mux dit que ce direct ne reçoit plus rien (dans le doute, on garde l'antenne). */
+async function idle(url) {
+  if (!configured()) return false;
+  try {
+    const live = (await liveStreams()).find((l) => (l.playback_ids || []).some((p) => playbackUrl(p.id) === url));
+    return Boolean(live) && live.status === "idle";
+  } catch {
+    return false;
+  }
 }
 
-const video = async (uid) => (await call("GET", "/" + encodeURIComponent(uid))).result;
+const resetKey = (id) => api(`/live-streams/${encodeURIComponent(id)}/reset-stream-key`, { method: "POST" }).then(forget);
+const asset = (id) => api(`/assets/${encodeURIComponent(id)}`);
 
-/** Adresse de lecture d'un direct envoyé par navigateur (WHEP). */
-const WEBRTC_PLAY = /^https:\/\/customer-[a-z0-9]+\.cloudflarestream\.com\/[a-f0-9]{32}\/webRTC\/play$/i;
-
-module.exports = { configured, liveInput, createUpload, video, WEBRTC_PLAY };
+module.exports = { configured, liveStream, findStream, resetKey, asset, idle, forget, publicId, playbackUrl, thumbnailUrl, PLAY, RTMPS_SERVER };

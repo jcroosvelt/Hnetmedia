@@ -39,28 +39,10 @@
   .tv-list li{grid-template-columns:1fr}
 }
 
-/* Direct depuis le téléphone : plein écran. */
-html.tv-live-open{overflow:hidden}
-.tv-live{position:fixed;inset:0;z-index:150;background:var(--navy);display:flex;flex-direction:column}
-.live-stage{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;padding:8px}
-.live-canvas{max-width:100%;max-height:100%;background:#000;border-radius:var(--r-md)}
-.live-badge{position:absolute;top:16px;left:16px;background:var(--orange);color:#fff;font-weight:700;font-size:13px;padding:7px 12px;border-radius:var(--r-sm);font-variant-numeric:tabular-nums}
-.live-panel{background:var(--white);border-radius:var(--r-md) var(--r-md) 0 0;padding:12px 14px calc(12px + env(safe-area-inset-bottom));max-height:52%;overflow:auto}
-.live-setup{display:flex;flex-direction:column;gap:8px}
-.live-setup[hidden]{display:none}
-.live-formats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.live-formats button{border:1px solid var(--gray-lt);background:var(--white);color:var(--navy);border-radius:var(--r-sm);min-height:44px;font-weight:700}
-.live-formats button.on{background:var(--navy);border-color:var(--navy);color:#fff}
-.tv-live input.live-title{width:100%;min-height:44px;border:1px solid var(--gray-lt);border-radius:var(--r-sm);padding:0 12px;font:inherit}
-.live-status{margin:8px 0;font-size:13.5px;font-weight:700;color:var(--navy)}
-.live-status:empty{display:none}
+/* Direct depuis le téléphone */
+.live-step{border-top:1px solid var(--gray-lt);padding-top:12px;margin-top:14px}
+.live-step h3{margin:0 0 8px;font-size:15px}
+.live-step input[type=text]{width:100%;min-height:44px;border:1px solid var(--gray-lt);border-radius:var(--r-sm);padding:0 12px;font:inherit;margin-bottom:8px}
+.live-step .tv-screen{max-width:420px;margin-bottom:8px}
+.live-status{margin:0 0 8px;font-size:14px;font-weight:700;color:var(--navy)}
 .live-status.bad{color:var(--orange)}
-.live-after progress{width:100%;height:10px;accent-color:var(--orange);margin-bottom:8px}
-.live-after progress[hidden]{display:none}
-.live-buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-.live-buttons .hn-btn{flex:1 1 130px;min-height:44px}
-.live-buttons [hidden]{display:none}
-@media (orientation:landscape) and (min-width:700px){
-  .tv-live{flex-direction:row}
-  .live-panel{width:320px;max-height:none;border-radius:var(--r-md) 0 0 var(--r-md)}
-}

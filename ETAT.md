@@ -1,6 +1,6 @@
 # HNet Media — où en est-on ?
 
-> **Dernière mise à jour : 26 décembre 2026** · Dernier changement : **direct depuis le téléphone** (Cloudflare Stream, 16:9 ou 9:16, avec Replay) ; code en place, **pas encore connecté** à Cloudflare.
+> **Dernière mise à jour : 26 décembre 2026** · Dernier changement : le direct depuis le téléphone passe de Cloudflare à **Mux** (application Larix sur le téléphone) ; code en place, **pas encore connecté** à Mux.
 > Ce fichier est mis à jour **après chaque modification** (règle du propriétaire, 11 nov. 2026).
 > Site en ligne : https://hnetmedia.vercel.app · Espace rédaction : `/admin` · Version anglaise : `/en`
 
@@ -8,7 +8,7 @@
 
 | Domaine | État | Détail |
 |---|---|---|
-| **HNet TV — direct depuis le téléphone** | ❌ **Non connecté** : abonnement Cloudflare Stream et deux variables Vercel à ajouter | `/admin › HNet TV › Direct téléphone` : caméra, 16:9 ou 9:16, micro, mise à l'antenne immédiate, retour à la grille si le téléphone s'éteint (2 min), enregistrement envoyé au Replay à la fin (2 h maximum). Lu par `/tv` et par l'application (après une nouvelle compilation). Essayé avec une caméra factice et un faux Cloudflare, **jamais avec le vrai service ni un vrai téléphone** |
+| **HNet TV — direct depuis le téléphone** | ❌ **Non connecté** : compte Mux Video payant et deux variables Vercel à ajouter | Le téléphone diffuse avec l'application **Larix Broadcaster** (RTMPS) en 16:9 ou 9:16. `/admin › HNet TV › Direct téléphone` : adresse de diffusion, signal reçu, mise à l'antenne, retour à la grille si le signal s'arrête (environ 1 minute), enregistrements de Mux ajoutés au Replay. Flux HLS lu par `/tv` et l'application. Essayé avec un faux Mux, **jamais avec le vrai service ni un vrai téléphone** |
 | **HNet TV — page `/tv`** | ⚠️ En ligne après déploiement, **pas encore essayée sur un vrai téléviseur** | Direct qui démarre seul (son à activer d'un appui : règle des navigateurs), plein écran d'office sur téléviseur, télécommande (haut/bas, numéros, Retour), Replay. Testée dans un navigateur (ordinateur, mobile, téléviseur simulé) |
 | **HNet TV — régie** (`/admin › HNet TV`) | ⚠️ Code et base en place, **pas encore vérifié sur le site en ligne** | Chaînes, bibliothèque (YouTube, Facebook, .m3u8, .mp4), playlists, grille répétée, prise d'antenne, flash info, bandeau. **Aucun contenu** : à saisir par la rédaction. Testé sur base locale et dans un navigateur |
 | **HNet TV — application** | ⚠️ **APK 1.0.1 compilé** (25 déc., universel 32 + 64 bits), pas encore essayé sur un appareil | Flutter (`tv/app`), fond blanc, menu « dock » (Direct, Replay, Actus, Réglages), s'ouvre toujours sur le direct ; 7 tests, captures faites sur la copie web ; jamais lancé sur un téléphone ou un téléviseur ; lecteurs YouTube / Facebook non essayés |
@@ -42,9 +42,9 @@
 
 ## 3. À faire par le propriétaire
 
-- [ ] **Direct téléphone** : dans Cloudflare, prendre l'abonnement **Stream** (à partir de 5 $ US par mois pour 1 000 minutes de Replay stockées, plus 1 $ US pour 1 000 minutes regardées)
-- [ ] **Direct téléphone** : créer un jeton d'API limité à « Stream : Edit », puis ajouter `CLOUDFLARE_ACCOUNT_ID` et `CLOUDFLARE_STREAM_TOKEN` dans Vercel et redéployer (ne jamais coller le jeton dans une conversation)
-- [ ] **Direct téléphone** : faire un premier essai court depuis Chrome ou Safari (pas depuis l'application Android de l'administration, qui n'autorise pas la caméra à ce jour)
+- [ ] **Direct téléphone** : créer un compte sur mux.com et passer à l'offre payante (le direct n'est pas dans l'offre gratuite) ; vérifier le prix sur leur page tarifs
+- [ ] **Direct téléphone** : créer un jeton d'accès « Mux Video » (lecture et écriture), puis ajouter `MUX_TOKEN_ID` et `MUX_TOKEN_SECRET` dans Vercel et redéployer (ne jamais coller le secret dans une conversation)
+- [ ] **Direct téléphone** : installer Larix Broadcaster, coller l'adresse affichée par l'administration et faire un premier essai court
 - [ ] **HNet TV** : ouvrir `/admin › HNet TV` sur le site en ligne (se reconnecter si l'onglet manque) et confirmer qu'il fonctionne
 
 - [ ] **HNet TV** : ouvrir `hnetmedia.vercel.app/tv` sur votre téléviseur (navigateur du téléviseur) et dire ce qui marche ou non
@@ -78,12 +78,13 @@
 
 ## 6. Qualité
 
-- Tests automatiques : **36 tests API** (dont push et HNet TV), 8 tests de l'application, régie vérifiée dans un navigateur ; vérifications navigateur (`e2e`, `roles`, `catalog`, `search`, `contact`, `pagination`) toutes passées (+ `seo` : 23 vérifications du HTML généré) et **499 vérifications navigateur** (ordinateur + mobile), tous passés au dernier changement
+- Tests automatiques : **36 tests API** (dont push et HNet TV), 7 tests de l'application, régie vérifiée dans un navigateur ; vérifications navigateur (`e2e`, `roles`, `catalog`, `search`, `contact`, `pagination`) toutes passées (+ `seo` : 23 vérifications du HTML généré) et **491 vérifications navigateur** (ordinateur + mobile), tous passés au dernier changement
 - La construction du site échoue si une phrase de l'interface n'a pas de traduction anglaise
 - Base de production : migrations **0001 à 0012** appliquées (0012 le 23 déc., après la branche de secours `secours-avant-0012-hnet-tv` ; l'ancienne `secours-avant-migration-0003` a été supprimée avec l'accord du propriétaire, la limite Neon étant atteinte) ; branches de secours Neon conservées avant les migrations 0006 et 0007
 
 ## 7. Journal des modifications (le plus récent en haut)
 
+- **26 déc. 2026 — Mux à la place de Cloudflare.** Le téléphone diffuse avec Larix (Mux ne reçoit pas le direct d'un navigateur) ; Mux enregistre pour le Replay. Cloudflare et la caméra dans l'administration sont retirés. Aucune migration ; clé de diffusion jamais enregistrée.
 - **26 déc. 2026 — Direct depuis le téléphone.** Cloudflare Stream (WebRTC), formats 16:9 et 9:16, Replay envoyé par le téléphone (Cloudflare n'enregistre pas les directs lancés d'un navigateur). Caméra et micro autorisés sur `/admin` seulement. Aucune migration ; adresse de diffusion jamais enregistrée.
 - **26 déc. 2026 — Icône HNet TV.** Fond blanc à bords arrondis (icône adaptative Android, iOS, page `/tv`). Dans l'application Android après la prochaine compilation.
 

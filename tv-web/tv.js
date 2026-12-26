@@ -4,7 +4,7 @@
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
   var isTv = /SmartTV|SMART-TV|Tizen|Web0S|webOS\.TV|NetCast|HbbTV|BRAVIA|AFT[A-Z]|GoogleTV|Android TV|TV Safari/i.test(navigator.userAgent);
-  var channels = [], slug = read("tv.channel"), now = null, skew = 0, playingKey = "", video = null, hls = null, peer = null, frame = null;
+  var channels = [], slug = read("tv.channel"), now = null, skew = 0, playingKey = "", video = null, hls = null, frame = null;
   var vod = null, soundWanted = false, typed = "", digitTimer = null, osdTimer = null, fetching = false, replayLoaded = false;
 
   function read(k) { try { return window.localStorage.getItem(k) || ""; } catch (e) { return ""; } }
@@ -37,8 +37,7 @@
 
   function clearPlayer() {
     if (hls) { hls.destroy(); hls = null; }
-    if (peer) { peer.onconnectionstatechange = null; peer.close(); peer = null; }
-    if (video) { video.srcObject = null; video.removeAttribute("src"); video.load(); }
+    if (video) { video.removeAttribute("src"); video.load(); }
     video = null; frame = null; playingKey = "";
     $("player").innerHTML = "";
   }
@@ -78,43 +77,6 @@
     document.head.appendChild(s);
   }
 
-  /* Direct envoyé depuis un téléphone (Cloudflare Stream, protocole « WHEP »). */
-  function whep(v, url) {
-    var lost = function () { if (v === video) { mire("Signal momentanément interrompu. Nouvel essai…"); playingKey = ""; } };
-    var pc, media;
-    try {
-      pc = new window.RTCPeerConnection({ iceServers: [{ urls: "stun:stun.cloudflare.com:3478" }], bundlePolicy: "max-bundle" });
-      media = new window.MediaStream();
-      pc.addTransceiver("video", { direction: "recvonly" });
-      pc.addTransceiver("audio", { direction: "recvonly" });
-    } catch (e) { if (pc) pc.close(); return mire("Cet appareil ne sait pas lire ce direct."); }
-    peer = pc;
-    v.srcObject = media;
-    pc.ontrack = function (e) { media.addTrack(e.track); };
-    pc.onconnectionstatechange = function () { if (pc.connectionState === "failed") lost(); };
-    start();
-    pc.createOffer().then(function (offer) { return pc.setLocalDescription(offer); }).then(function () {
-      return new Promise(function (resolve) { // attend les adresses réseau, 2 s au plus
-        if (pc.iceGatheringState === "complete") return resolve();
-        pc.onicegatheringstatechange = function () { if (pc.iceGatheringState === "complete") resolve(); };
-        setTimeout(resolve, 2000);
-      });
-    }).then(function () {
-      if (pc !== peer) return;
-      var x = new XMLHttpRequest();
-      x.open("POST", url);
-      x.timeout = 12000;
-      x.setRequestHeader("Content-Type", "application/sdp");
-      x.onload = function () {
-        if (pc !== peer) return;
-        if (x.status !== 200 && x.status !== 201) return lost();
-        pc.setRemoteDescription({ type: "answer", sdp: x.responseText })["catch"](lost);
-      };
-      x.onerror = x.ontimeout = function () { if (pc === peer) lost(); };
-      x.send(pc.localDescription.sdp);
-    })["catch"](lost);
-  }
-
   /* source : la vidéo à jouer ; live : suivre l'heure de la chaîne (sinon depuis le début). */
   function play(source, key, live) {
     if (key === playingKey) return;
@@ -145,7 +107,6 @@
     v.addEventListener("error", function () { if (v === video) { mire("Signal momentanément interrompu. Nouvel essai…"); playingKey = ""; } });
     $("player").appendChild(v);
     video = v;
-    if (source.kind === "webrtc") return whep(v, source.url);
     if (source.kind === "hls" && !v.canPlayType("application/vnd.apple.mpegurl")) {
       loadHls(function () {
         if (v !== video) return;

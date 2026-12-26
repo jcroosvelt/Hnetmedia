@@ -15,7 +15,7 @@
     "security:audit": "npm audit --omit=dev"
   },
   "dependencies": {
-    "@neondatabase/serverless": "^1.2.0",
+    "@neondatabase/serverless": "^1.2.2",
     "sanitize-html": "2.13.1"
   },
   "engines": {
